@@ -20,7 +20,7 @@ begin
 - Hacer letreros, un guardián que pregunta y un cofre que se abre con una llave.
 - Cambiar las pistas y preguntas sin tocar el código, para usarlo con tus propios temas.
 
-**Necesitas:** Godot 4.3 o superior y el proyecto **Taller Godot** que entrega el Centro (trae el tileset, el personaje y las imágenes del juego).$md$,
+**Necesitas:** Godot 4.3 o superior y el proyecto **Taller Godot** que entrega el Centro (trae el tileset, el personaje y las imágenes del juego). Los enlaces de descarga están en la primera lección.$md$,
     4,
     'basico',
     70,
@@ -30,7 +30,16 @@ begin
   returning id into c;
 
   insert into aprende.lecciones (curso_id, orden, titulo, tipo, minutos, contenido) values
-  (c, 1, 'Abrir el proyecto y conocer Godot', 'texto', 10, $md$## Abrir el proyecto
+  (c, 1, 'Abrir el proyecto y conocer Godot', 'texto', 10, $md$## Descargar los recursos
+
+Antes de empezar, descarga y descomprime estos dos archivos. Traen las imágenes del taller: el tileset del mundo, el personaje y los objetos del juego.
+
+- [Recursos del taller (assets_taller.zip)](https://drive.google.com/file/d/1e-fm_LiEAveNgFdOhv3-d-4Je3wPNrr3/view?usp=sharing)
+- [Paquete de gráficos top-down (top-down-reflections-2.zip)](https://drive.google.com/file/d/1DZ_8yOYFwnnI6dlTfbPLys0PMo6Xje9d/view?usp=drive_link)
+
+Si no tienes el proyecto **Taller Godot**, crea uno nuevo en Godot y copia dentro las carpetas descomprimidas.
+
+## Abrir el proyecto
 
 1. Abre Godot y, en el **Administrador de proyectos**, selecciona **Taller Godot**.
 2. Haz clic en **Editar**.
