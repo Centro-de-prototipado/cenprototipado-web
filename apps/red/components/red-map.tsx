@@ -146,6 +146,8 @@ export function RedMap({ aulas }: { aulas: Aula[] }) {
         {/* Aulas municipales en instalación. */}
         {proximasMunicipales.map((aula) => {
           const [x, y] = punto(aula)
+          // Cerca del rótulo de Manizales, el nombre va a la izquierda del punto.
+          const choca = Math.abs(x - hub[0]) < 170 && y > hub[1] + 20 && y < hub[1] + 100
           return (
             <a
               key={aula.slug}
@@ -155,7 +157,12 @@ export function RedMap({ aulas }: { aulas: Aula[] }) {
             >
               <circle cx={x} cy={y} r="16" fill="transparent" />
               <circle cx={x} cy={y} r="6.5" className="red-map__dot--proximo" />
-              <text x={x} y={y - 13} textAnchor="middle" className="red-map__label red-map__label--proximo">
+              <text
+                x={choca ? x - 11 : x}
+                y={choca ? y + 4 : y - 13}
+                textAnchor={choca ? "end" : "middle"}
+                className="red-map__label red-map__label--proximo"
+              >
                 {aula.municipio.nombre.toUpperCase()}
               </text>
             </a>
