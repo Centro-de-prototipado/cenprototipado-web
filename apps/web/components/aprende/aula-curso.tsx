@@ -50,12 +50,12 @@ type PropsAula = { curso: Curso; temario: Tema[] }
 export function AulaCurso(props: PropsAula) {
   return (
     <CuentaProvider config={configCuenta}>
-      <Aula {...props} />
+      <AulaConCuenta {...props} />
     </CuentaProvider>
   )
 }
 
-function Aula({ curso, temario }: PropsAula) {
+function AulaConCuenta({ curso, temario }: PropsAula) {
   const sesion = useSesion()
   const { rutas } = useConfigCuenta()
   const ruta = usePathname()
