@@ -1,0 +1,82 @@
+import { randomUUID } from "node:crypto"
+import { NextResponse, type NextRequest } from "next/server"
+import { createClient } from "@supabase/supabase-js"
+import {
+  SUPABASE_CLAVE_PUBLICA,
+  SUPABASE_URL_PUBLICA,
+} from "@cen/auth/proyecto"
+import { configR2, urlPublica, urlSubida } from "@/lib/r2"
+
+// Subida de archivos a Cloudflare R2. Solo coordinación (rol de red.miembros).
+//
+//   POST /api/archivos  { nombre, tipo, tamano, carpeta }
+//   Authorization: Bearer <token de sesión de Supabase>
+//
+// Responde { subida, url }: el navegador hace PUT del archivo a `subida` y guarda `url`.
+
+const CARPETAS = new Set(["cursos", "charlas", "aulas", "proyectos"])
+const MAX_BYTES = 100 * 1024 * 1024
+
+const sinTildes = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+
+function nombreSeguro(nombre: string) {
+  const punto = nombre.lastIndexOf(".")
+  const base = punto > 0 ? nombre.slice(0, punto) : nombre
+  const ext = punto > 0 ? nombre.slice(punto + 1) : ""
+  const limpio = (s: string) =>
+    sinTildes(s)
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+  const b = limpio(base).slice(0, 60) || "archivo"
+  const e = limpio(ext).slice(0, 10)
+  return e ? `${b}.${e}` : b
+}
+
+export async function POST(request: NextRequest) {
+  const cfg = configR2()
+  if (!cfg)
+    return NextResponse.json(
+      { error: "La subida de archivos aún no está configurada." },
+      { status: 503 }
+    )
+
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "")
+  if (!token)
+    return NextResponse.json({ error: "Inicia sesión." }, { status: 401 })
+
+  const sb = createClient(SUPABASE_URL_PUBLICA, SUPABASE_CLAVE_PUBLICA, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data: esCoordinador } = await sb.schema("red").rpc("es_coordinador")
+  if (esCoordinador !== true)
+    return NextResponse.json(
+      { error: "Solo el equipo de coordinación puede subir archivos." },
+      { status: 403 }
+    )
+
+  const cuerpo = (await request.json().catch(() => null)) as {
+    nombre?: unknown
+    tipo?: unknown
+    tamano?: unknown
+    carpeta?: unknown
+  } | null
+  const nombre = typeof cuerpo?.nombre === "string" ? cuerpo.nombre : ""
+  const carpeta = typeof cuerpo?.carpeta === "string" ? cuerpo.carpeta : ""
+  const tamano = typeof cuerpo?.tamano === "number" ? cuerpo.tamano : 0
+  if (!nombre || !CARPETAS.has(carpeta))
+    return NextResponse.json({ error: "Datos incompletos." }, { status: 400 })
+  if (tamano <= 0 || tamano > MAX_BYTES)
+    return NextResponse.json(
+      { error: "El archivo debe pesar menos de 100 MB." },
+      { status: 400 }
+    )
+
+  const mes = new Date().toISOString().slice(0, 7)
+  const clave = `${carpeta}/${mes}/${randomUUID().slice(0, 8)}-${nombreSeguro(nombre)}`
+  return NextResponse.json({
+    subida: urlSubida(cfg, clave),
+    url: urlPublica(cfg, clave),
+  })
+}

@@ -33,6 +33,7 @@ import {
 import { horasTexto } from "@/lib/aprende/credenciales"
 import { EditorEstilo } from "@/components/aprende/editor-estilo"
 import { CertificadosEmitidos } from "@/components/aprende/certificados-emitidos"
+import { SubirArchivo } from "@/components/aprende/subir-archivo"
 import { Button } from "@/components/ui/button"
 
 const control =
@@ -565,6 +566,19 @@ function Lecciones({ curso }: { curso: Curso }) {
               value={d.contenido}
               onChange={(e) => setD({ ...d, contenido: e.target.value })}
               className={`${control} py-2 font-mono text-sm`}
+            />
+            <SubirArchivo
+              carpeta="cursos"
+              texto="Subir imagen o archivo al contenido"
+              onSubido={(a) => {
+                const md = a.tipo.startsWith("image/")
+                  ? `![${a.nombre}](${a.url})`
+                  : `[Descargar ${a.nombre}](${a.url})`
+                setD((p) => ({
+                  ...p,
+                  contenido: p.contenido ? `${p.contenido}\n\n${md}` : md,
+                }))
+              }}
             />
           </div>
           <div className="flex gap-2">
