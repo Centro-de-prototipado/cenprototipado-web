@@ -24,6 +24,7 @@ import {
 } from "lucide-react"
 import {
   Aviso,
+  CuentaProvider,
   mensajeError,
   useConfigCuenta,
   useSesion,
@@ -32,6 +33,7 @@ import {
 import { idYoutube, type Curso, type Leccion } from "@/lib/aprende/cursos"
 import type { Tema } from "@/lib/aprende/cursos-publicos"
 import { urlCertificadoPdf } from "@/lib/aprende/credenciales"
+import { configCuenta } from "@/lib/cuenta-config"
 import { Markdown } from "@/components/ui/markdown"
 import { YouTubeFacade } from "@/components/ui/youtube-facade"
 import { Button } from "@/components/ui/button"
@@ -42,14 +44,18 @@ const ICONO = {
   enlace: LinkIcon,
 } as const
 
+type PropsAula = { curso: Curso; temario: Tema[] }
+
 /** Aula del curso: inscripción, lecciones con avance y evaluación final. */
-export function AulaCurso({
-  curso,
-  temario,
-}: {
-  curso: Curso
-  temario: Tema[]
-}) {
+export function AulaCurso(props: PropsAula) {
+  return (
+    <CuentaProvider config={configCuenta}>
+      <Aula {...props} />
+    </CuentaProvider>
+  )
+}
+
+function Aula({ curso, temario }: PropsAula) {
   const sesion = useSesion()
   const { rutas } = useConfigCuenta()
   const ruta = usePathname()
