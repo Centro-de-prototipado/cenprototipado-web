@@ -36,8 +36,10 @@ function arco([x1, y1]: [number, number], [x2, y2]: [number, number]) {
 
 export function RedMap({ aulas }: { aulas: Aula[] }) {
   const centro = aulas.find((a) => a.tipo === "centro")
-  const aulasMunicipales = aulas.filter((a) => a.tipo === "municipal")
-  const aulasColegio = aulas.filter((a) => a.tipo === "colegio")
+  const aulasMunicipales = aulas.filter((a) => a.tipo === "municipal" && !a.proximamente)
+  const proximasMunicipales = aulas.filter((a) => a.tipo === "municipal" && a.proximamente)
+  const aulasColegio = aulas.filter((a) => a.tipo === "colegio" && !a.proximamente)
+  const proximosColegios = aulas.filter((a) => a.tipo === "colegio" && a.proximamente)
   const municipiosConAula = new Set(aulas.filter((a) => a.tipo !== "colegio").map((a) => sinTildes(a.municipio.nombre)))
   const sinUbicar = aulasColegio.filter((a) => a.lat == null || a.lon == null)
   if (!centro) return null
@@ -54,7 +56,7 @@ export function RedMap({ aulas }: { aulas: Aula[] }) {
       >
         <title id="red-map-title">Mapa de la Red STEAM de Caldas</title>
         <desc id="red-map-desc">
-          {`Mapa de los 27 municipios de Caldas. Manizales es el nodo central; ${aulasMunicipales.length} aulas municipales están conectadas a él. Manizales se puede ampliar para ver sus ${aulasColegio.length} aulas de colegio. La lista de aulas debajo del mapa tiene la misma información.`}
+          {`Mapa de los 27 municipios de Caldas. Manizales es el nodo central; ${aulasMunicipales.length} aulas municipales están conectadas a él y ${proximasMunicipales.length} más están en instalación. Manizales se puede ampliar para ver sus ${aulasColegio.length} aulas de colegio. La lista de aulas debajo del mapa tiene la misma información.`}
         </desc>
         <defs>
           <pattern id="rm-grid-minor" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -123,6 +125,9 @@ export function RedMap({ aulas }: { aulas: Aula[] }) {
 
         {/* Conexiones de la red con pulsos. */}
         <g aria-hidden="true">
+          {proximasMunicipales.map((aula) => (
+            <path key={aula.slug} d={arco(punto(aula), hub)} className="red-map__line--proximo" />
+          ))}
           {aulasMunicipales.map((aula, i) => {
             const d = arco(punto(aula), hub)
             return (
@@ -137,6 +142,25 @@ export function RedMap({ aulas }: { aulas: Aula[] }) {
           <circle cx={hub[0]} cy={hub[1]} r="26" className="red-map__ring" />
           <circle cx={hub[0]} cy={hub[1]} r="26" className="red-map__ring red-map__ring--late" />
         </g>
+
+        {/* Aulas municipales en instalación. */}
+        {proximasMunicipales.map((aula) => {
+          const [x, y] = punto(aula)
+          return (
+            <a
+              key={aula.slug}
+              href={`/aulas/${aula.slug}`}
+              aria-label={`${aula.nombre}, ${aula.municipio.nombre}, próximamente`}
+              className="red-map__node"
+            >
+              <circle cx={x} cy={y} r="16" fill="transparent" />
+              <circle cx={x} cy={y} r="6.5" className="red-map__dot--proximo" />
+              <text x={x} y={y - 13} textAnchor="middle" className="red-map__label red-map__label--proximo">
+                {aula.municipio.nombre.toUpperCase()}
+              </text>
+            </a>
+          )
+        })}
 
         {/* Aulas municipales. */}
         {aulasMunicipales.map((aula) => {
@@ -212,6 +236,12 @@ export function RedMap({ aulas }: { aulas: Aula[] }) {
             <span aria-hidden="true" className="inline-block size-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
             Centro y aulas municipales
           </span>
+          {proximasMunicipales.length > 0 && (
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="inline-block size-2.5 rounded-full border border-dashed border-slate-400" />
+              Próximamente ({proximasMunicipales.length})
+            </span>
+          )}
           <span className="text-slate-400">Límites: DANE · ubicación por municipio</span>
         </>
       }
@@ -231,6 +261,9 @@ export function RedMap({ aulas }: { aulas: Aula[] }) {
           </span>
           {sinUbicar.length > 0 && (
             <span className="text-slate-400">Ubicación por confirmar: {sinUbicar.map((a) => a.nombre).join(", ")}</span>
+          )}
+          {proximosColegios.length > 0 && (
+            <span className="text-slate-400">Próximamente: {proximosColegios.length} colegios más (ver el directorio)</span>
           )}
           <span className="text-slate-400">Límites: OpenStreetMap</span>
         </>

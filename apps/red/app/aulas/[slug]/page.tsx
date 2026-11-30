@@ -70,6 +70,11 @@ export default async function AulaPage({ params }: Props) {
             </Antetitulo>
             <TituloEntrada texto={aula.nombre} className={tipo.h1} />
             {aula.institucion && aula.tipo !== "centro" && <p className="-mt-2 text-base font-semibold text-muted-foreground">{aula.institucion}</p>}
+            {aula.proximamente && (
+              <p className="w-fit border border-dashed px-3 py-1 text-sm font-semibold text-muted-foreground">
+                Próximamente · aula en instalación
+              </p>
+            )}
             {aula.descripcion && <p className={tipo.entrada}>{aula.descripcion}</p>}
 
             <dl className="grid grid-cols-2 border-t pt-6">

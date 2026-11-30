@@ -23,7 +23,11 @@ function AulaItem({ aula }: { aula: Aula }) {
           {ETIQUETA_TIPO[aula.tipo]} · {aula.municipio.nombre}
         </span>
         <span className={tipo.h3}>{aula.nombre}</span>
-        {aula.anio_dotacion && <span className={tipo.textoTarjeta}>Dotación {aula.anio_dotacion}</span>}
+        {aula.proximamente ? (
+          <span className="w-fit border border-dashed px-2 py-0.5 text-xs font-semibold text-muted-foreground">Próximamente</span>
+        ) : (
+          aula.anio_dotacion && <span className={tipo.textoTarjeta}>Dotación {aula.anio_dotacion}</span>
+        )}
         <span className="text-link mt-auto inline-flex items-center gap-1 pt-2 text-xs font-semibold">
           Ver aula <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </span>
@@ -34,9 +38,11 @@ function AulaItem({ aula }: { aula: Aula }) {
 
 export default async function HomePage() {
   const aulas = await getAulas()
-  const red = aulas.filter((a) => a.tipo !== "centro")
-  const municipales = aulas.filter((a) => a.tipo === "municipal")
-  const colegios = aulas.filter((a) => a.tipo === "colegio")
+  const activas = aulas.filter((a) => !a.proximamente)
+  const proximas = aulas.filter((a) => a.proximamente)
+  const red = activas.filter((a) => a.tipo !== "centro")
+  const municipales = activas.filter((a) => a.tipo === "municipal")
+  const colegios = activas.filter((a) => a.tipo === "colegio")
 
   return (
     <div className="relative min-h-screen">
@@ -84,10 +90,21 @@ export default async function HomePage() {
           <TituloAnimado id="aulas-titulo" texto="Aulas de la red" acento="red" className={tipo.h2} />
           <p className={tipo.bajada}>La misma información del mapa, en lista. Entra a cada aula para ver sus servicios y su contacto. Las aulas de colegio están en el mapa ampliado de Manizales.</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {aulas.map((aula) => (
+            {activas.map((aula) => (
               <AulaItem key={aula.slug} aula={aula} />
             ))}
           </ul>
+          {proximas.length > 0 && (
+            <>
+              <h3 className={`mt-12 ${tipo.h3}`}>Próximamente</h3>
+              <p className={tipo.bajada}>{proximas.length} aulas en instalación que se sumarán a la red.</p>
+              <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {proximas.map((aula) => (
+                  <AulaItem key={aula.slug} aula={aula} />
+                ))}
+              </ul>
+            </>
+          )}
         </section>
 
         <section aria-labelledby="modulos-titulo" className={tipo.seccion}>

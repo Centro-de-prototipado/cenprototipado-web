@@ -592,6 +592,24 @@
   fill: #fbbf24;
   filter: drop-shadow(0 0 6px #fbbf24);
 }
+/* Aulas en instalación: punto hueco y conexión punteada, sin pulso. */
+.red-map__dot--proximo {
+  fill: #0b1726;
+  stroke: #94a3b8;
+  stroke-width: 2;
+  stroke-dasharray: 3 2.5;
+  filter: none;
+}
+.red-map__line--proximo {
+  fill: none;
+  stroke: #94a3b8;
+  stroke-opacity: 0.45;
+  stroke-width: 1.1;
+  stroke-dasharray: 4 5;
+}
+.red-map__label--proximo {
+  fill: #94a3b8;
+}
 .red-map__label {
   fill: #e2e8f0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

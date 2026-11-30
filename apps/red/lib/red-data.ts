@@ -24,6 +24,8 @@ export type Aula = {
   lon: number | null
   /** true si lat/lon son del barrio o la vereda y no de la sede exacta. */
   ubicacion_aproximada: boolean
+  /** true si el aula está en instalación y aún no atiende. */
+  proximamente: boolean
   municipio: { codigo: string; nombre: string }
 }
 
@@ -53,14 +55,19 @@ function client() {
 }
 
 const AULA_COLS =
-  "id, slug, nombre, tipo, institucion, anio_dotacion, descripcion, direccion, gestor_nombre, whatsapp, correo, foto_url, lat, lon, ubicacion_aproximada, municipio:municipios!inner(codigo, nombre)"
+  "id, slug, nombre, tipo, institucion, anio_dotacion, descripcion, direccion, gestor_nombre, whatsapp, correo, foto_url, lat, lon, ubicacion_aproximada, proximamente, municipio:municipios!inner(codigo, nombre)"
 
 const ORDEN_TIPO: Record<TipoAula, number> = { centro: 0, municipal: 1, colegio: 2 }
 
 export async function getAulas(): Promise<Aula[]> {
   const { data, error } = await client().from("aulas").select(AULA_COLS).order("nombre")
   if (error) throw new Error(`No se pudieron leer las aulas: ${error.message}`)
-  return (data as unknown as Aula[]).sort((a, b) => ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo] || a.nombre.localeCompare(b.nombre, "es"))
+  return (data as unknown as Aula[]).sort(
+    (a, b) =>
+      Number(a.proximamente) - Number(b.proximamente) ||
+      ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo] ||
+      a.nombre.localeCompare(b.nombre, "es")
+  )
 }
 
 export async function getAula(slug: string): Promise<AulaDetalle | null> {
