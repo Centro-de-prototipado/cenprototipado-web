@@ -110,6 +110,7 @@ async function Resultado({ params }: Props) {
         titulo={c.titulo}
         tipo={c.tipo}
         horas={c.horas}
+        estilo={c.estilo}
         className="mx-auto w-56 lg:w-full"
       />
     </div>

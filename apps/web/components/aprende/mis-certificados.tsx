@@ -6,6 +6,10 @@ import { DownloadIcon, ExternalLinkIcon } from "lucide-react"
 import { MiCuenta, useSupabase } from "@cen/auth"
 import { BotonLinkedIn } from "@/components/aprende/boton-linkedin"
 import {
+  MiAprendizaje,
+  PerfilPublicoInterruptor,
+} from "@/components/aprende/mi-aprendizaje"
+import {
   fechaLarga,
   horasTexto,
   urlCertificadoPdf,
@@ -14,7 +18,17 @@ import {
 
 /** «Mi cuenta» del Centro: datos comunes + los certificados de la persona. */
 export function CuentaCentro() {
-  return <MiCuenta>{(userId) => <MisCertificados userId={userId} />}</MiCuenta>
+  return (
+    <MiCuenta>
+      {(userId) => (
+        <div className="flex flex-col gap-8">
+          <MiAprendizaje userId={userId} />
+          <MisCertificados userId={userId} />
+          <PerfilPublicoInterruptor userId={userId} />
+        </div>
+      )}
+    </MiCuenta>
+  )
 }
 
 function MisCertificados({ userId }: { userId: string }) {

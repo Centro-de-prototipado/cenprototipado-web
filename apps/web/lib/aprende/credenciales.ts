@@ -17,6 +17,8 @@ export type Credencial = {
   fecha: string
   emitida_at: string
   revocada: boolean
+  /** Estilo de la charla o el curso (color, ícono, firmante…). */
+  estilo?: unknown
 }
 
 export const EMISOR = `${SITE_NAME} · Universidad Nacional de Colombia, sede Manizales`

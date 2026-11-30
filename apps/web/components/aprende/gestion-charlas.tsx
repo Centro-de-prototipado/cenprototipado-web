@@ -12,6 +12,7 @@ import {
   CalendarPlusIcon,
   CheckIcon,
   LockIcon,
+  PaletteIcon,
   SearchIcon,
   Trash2Icon,
   UsersIcon,
@@ -21,6 +22,10 @@ import { configCuenta } from "@/lib/cuenta-config"
 import { useCoordinacion } from "@/lib/aprende/use-coordinacion"
 import { fechaLarga, horasTexto } from "@/lib/aprende/credenciales"
 import { Button } from "@/components/ui/button"
+import type { Estilo } from "@/lib/aprende/estilo"
+import { EditorEstilo } from "@/components/aprende/editor-estilo"
+import { CertificadosEmitidos } from "@/components/aprende/certificados-emitidos"
+import { GestionCursos } from "@/components/aprende/gestion-cursos"
 
 type Charla = {
   id: string
@@ -29,6 +34,7 @@ type Charla = {
   fecha: string
   horas: number
   lugar: string | null
+  estilo: Estilo
   credenciales: { count: number }[]
 }
 type Persona = { user_id: string; nombre: string | null; email: string }
@@ -37,7 +43,7 @@ const control =
   "block min-h-11 w-full border border-input bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 const etiqueta = "block text-sm font-semibold"
 
-/** Panel del Centro para las charlas presenciales: crear la charla y marcar asistentes. */
+/** Panel del Centro: charlas presenciales (con asistentes y certificados) y cursos virtuales. */
 export function GestionCharlas() {
   return (
     <CuentaProvider config={configCuenta}>
@@ -71,7 +77,46 @@ function Acceso() {
         )}
       </div>
     )
-  return <Panel />
+  return <Pestanas />
+}
+
+function Pestanas() {
+  const [pestana, setPestana] = useState<"charlas" | "cursos">("charlas")
+  return (
+    <div className="flex flex-col gap-8">
+      <div
+        role="tablist"
+        aria-label="Gestión de Aprende"
+        className="flex gap-2 border-b"
+      >
+        {(
+          [
+            ["charlas", "Charlas presenciales"],
+            ["cursos", "Cursos virtuales"],
+          ] as const
+        ).map(([id, texto]) => (
+          <button
+            key={id}
+            role="tab"
+            id={`tab-${id}`}
+            aria-selected={pestana === id}
+            aria-controls={`panel-${id}`}
+            onClick={() => setPestana(id)}
+            className="-mb-px min-h-11 border-b-2 border-transparent px-4 text-sm font-semibold text-muted-foreground hover:text-foreground aria-selected:border-primary aria-selected:text-foreground"
+          >
+            {texto}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        id={`panel-${pestana}`}
+        aria-labelledby={`tab-${pestana}`}
+      >
+        {pestana === "charlas" ? <Panel /> : <GestionCursos />}
+      </div>
+    </div>
+  )
 }
 
 function Panel() {
@@ -89,7 +134,7 @@ function Panel() {
       aprende
         .from("charlas")
         .select(
-          "id, titulo, descripcion, fecha, horas, lugar, credenciales(count)"
+          "id, titulo, descripcion, fecha, horas, lugar, estilo, credenciales(count)"
         )
         .order("fecha", { ascending: false }),
     [aprende]
@@ -175,8 +220,8 @@ function Panel() {
                     size="sm"
                     onClick={() => setElegida(c.id)}
                   >
-                    <UsersIcon data-icon="inline-start" /> Asistentes
-                    <span className="sr-only"> de «{c.titulo}»</span>
+                    <UsersIcon data-icon="inline-start" /> Abrir
+                    <span className="sr-only"> «{c.titulo}»</span>
                   </Button>
                   <Button
                     type="button"
@@ -194,7 +239,7 @@ function Panel() {
         </section>
 
         {charla && (
-          <Asistentes key={charla.id} charla={charla} onGuardado={recargar} />
+          <DetalleCharla key={charla.id} charla={charla} onCambio={recargar} />
         )}
       </div>
     </div>
@@ -355,6 +400,184 @@ function NuevaCharla({
   )
 }
 
+function DetalleCharla({
+  charla,
+  onCambio,
+}: {
+  charla: Charla
+  onCambio: () => void
+}) {
+  const [vista, setVista] = useState<"asistentes" | "diseno">("asistentes")
+  return (
+    <section aria-label={`Charla ${charla.titulo}`} className="border">
+      <div className="flex flex-wrap gap-2 border-b p-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={vista === "asistentes" ? "default" : "outline"}
+          onClick={() => setVista("asistentes")}
+        >
+          <UsersIcon data-icon="inline-start" /> Asistentes
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={vista === "diseno" ? "default" : "outline"}
+          onClick={() => setVista("diseno")}
+        >
+          <PaletteIcon data-icon="inline-start" /> Datos y diseño
+        </Button>
+      </div>
+      {vista === "asistentes" ? (
+        <Asistentes charla={charla} onGuardado={onCambio} />
+      ) : (
+        <DisenoCharla charla={charla} onGuardado={onCambio} />
+      )}
+    </section>
+  )
+}
+
+/** Datos de la charla (se actualizan en los certificados ya emitidos) y su diseño. */
+function DisenoCharla({
+  charla,
+  onGuardado,
+}: {
+  charla: Charla
+  onGuardado: () => void
+}) {
+  const sb = useSupabase()
+  const [datos, setDatos] = useState({
+    titulo: charla.titulo,
+    fecha: charla.fecha,
+    horas: String(charla.horas).replace(".", ","),
+    lugar: charla.lugar ?? "",
+    descripcion: charla.descripcion ?? "",
+  })
+  const [estilo, setEstilo] = useState<Estilo>(charla.estilo ?? {})
+  const [aviso, setAviso] = useState<{
+    tipo: "exito" | "error"
+    texto: string
+  } | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const cambiar = (k: keyof typeof datos, v: string) =>
+    setDatos((d) => ({ ...d, [k]: v }))
+  const horas = Number(datos.horas.replace(",", "."))
+
+  async function guardar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (datos.titulo.trim().length < 3)
+      return setAviso({
+        tipo: "error",
+        texto: "Escribe el nombre de la charla.",
+      })
+    if (!(horas > 0 && horas <= 200))
+      return setAviso({
+        tipo: "error",
+        texto: "Escribe las horas, por ejemplo 2 o 1,5.",
+      })
+    setGuardando(true)
+    const limpio = Object.fromEntries(
+      Object.entries(estilo).filter(([, v]) =>
+        typeof v === "string" ? v.trim() : v
+      )
+    )
+    const { error } = await sb
+      .schema("aprende")
+      .from("charlas")
+      .update({
+        titulo: datos.titulo.trim(),
+        fecha: datos.fecha,
+        horas,
+        lugar: datos.lugar.trim() || null,
+        descripcion: datos.descripcion.trim() || null,
+        estilo: limpio,
+      })
+      .eq("id", charla.id)
+    setGuardando(false)
+    if (error) return setAviso({ tipo: "error", texto: mensajeError(error) })
+    setAviso({
+      tipo: "exito",
+      texto:
+        "Guardado. Los certificados ya emitidos muestran los datos y el diseño nuevos.",
+    })
+    onGuardado()
+  }
+
+  return (
+    <form onSubmit={guardar} noValidate className="flex flex-col gap-6 p-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
+          <label htmlFor="dc-titulo" className={etiqueta}>
+            Nombre de la charla
+          </label>
+          <input
+            id="dc-titulo"
+            maxLength={160}
+            value={datos.titulo}
+            onChange={(e) => cambiar("titulo", e.target.value)}
+            className={control}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="dc-fecha" className={etiqueta}>
+            Fecha
+          </label>
+          <input
+            id="dc-fecha"
+            type="date"
+            value={datos.fecha}
+            onChange={(e) => cambiar("fecha", e.target.value)}
+            className={control}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="dc-horas" className={etiqueta}>
+            Horas
+          </label>
+          <input
+            id="dc-horas"
+            inputMode="decimal"
+            value={datos.horas}
+            onChange={(e) => cambiar("horas", e.target.value)}
+            className={control}
+          />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <label htmlFor="dc-lugar" className={etiqueta}>
+            Lugar
+          </label>
+          <input
+            id="dc-lugar"
+            maxLength={200}
+            value={datos.lugar}
+            onChange={(e) => cambiar("lugar", e.target.value)}
+            className={control}
+          />
+        </div>
+      </div>
+      <div className="border-t pt-5">
+        <h3 className="text-base font-bold">
+          Diseño de la insignia y el certificado
+        </h3>
+        <div className="mt-4">
+          <EditorEstilo
+            valor={estilo}
+            onChange={setEstilo}
+            titulo={datos.titulo}
+            tipo="charla"
+            horas={horas}
+          />
+        </div>
+      </div>
+      {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+      <Button type="submit" size="lg" disabled={guardando} className="w-fit">
+        <CheckIcon data-icon="inline-start" />{" "}
+        {guardando ? "Guardando…" : "Guardar datos y diseño"}
+      </Button>
+    </form>
+  )
+}
+
 function Asistentes({
   charla,
   onGuardado,
@@ -372,6 +595,7 @@ function Asistentes({
     texto: string
   } | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     let vigente = true
@@ -418,10 +642,11 @@ function Asistentes({
       texto: `Listo: ${data} asistentes con certificado. Cada uno lo ve en «Mis certificados».`,
     })
     onGuardado()
+    setVersion((v) => v + 1)
   }
 
   return (
-    <section aria-labelledby="asistentes-titulo" className="border p-5">
+    <section aria-labelledby="asistentes-titulo" className="p-5">
       <h2 id="asistentes-titulo" className="text-base font-bold">
         Asistentes · {charla.titulo}
       </h2>
@@ -499,6 +724,14 @@ function Asistentes({
           <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
         </div>
       )}
+      <div className="mt-6 border-t pt-5">
+        <h3 className="mb-3 text-base font-bold">Certificados emitidos</h3>
+        <CertificadosEmitidos
+          campo="charla_id"
+          id={charla.id}
+          version={version}
+        />
+      </div>
     </section>
   )
 }

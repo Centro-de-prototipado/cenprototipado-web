@@ -16,6 +16,7 @@ import {
   urlVerificacion,
   type Credencial,
 } from "@/lib/aprende/credenciales"
+import { estiloCompleto } from "@/lib/aprende/estilo"
 
 // Sin guiones de partición: la URL y los nombres no se cortan con «-».
 Font.registerHyphenationCallback((palabra) => [palabra])
@@ -97,10 +98,27 @@ const s = StyleSheet.create({
     color: C.primary,
   },
   verificar: { fontSize: 7, color: C.muted, marginTop: 2, textAlign: "center" },
+  mensaje: {
+    fontSize: 10.5,
+    fontFamily: "Helvetica-Oblique",
+    color: C.muted,
+    textAlign: "center",
+    maxWidth: 520,
+    marginTop: 10,
+    lineHeight: 1.5,
+  },
+  firmaNombre: {
+    fontSize: 10,
+    fontFamily: "Helvetica-Bold",
+    textAlign: "center",
+  },
 })
 
 function Certificado({ c, qr }: { c: Credencial; qr: string }) {
   const esCharla = c.tipo === "charla"
+  // Color, firmante y frase propios de cada charla o curso.
+  const e = estiloCompleto(c.estilo)
+  const acento = e.paleta.pdf
   return (
     <Document
       title={`Certificado ${c.codigo}`}
@@ -109,7 +127,7 @@ function Certificado({ c, qr }: { c: Credencial; qr: string }) {
     >
       <Page size="A4" orientation="landscape" style={s.page}>
         <View style={s.marco}>
-          <View style={s.interior}>
+          <View style={[s.interior, { borderColor: acento }]}>
             <Image src={CEN_LOGO_PNG} style={s.logo} />
             <Text style={s.titulo}>
               {esCharla
@@ -119,7 +137,7 @@ function Certificado({ c, qr }: { c: Credencial; qr: string }) {
             <Text style={s.subtitulo}>
               Universidad Nacional de Colombia · Sede Manizales
             </Text>
-            <View style={s.linea} />
+            <View style={[s.linea, { backgroundColor: acento }]} />
             <Text style={s.intro}>El Centro de Prototipado certifica que</Text>
             <Text style={s.nombre}>{c.nombre}</Text>
             <Text style={s.cuerpo}>
@@ -129,13 +147,12 @@ function Certificado({ c, qr }: { c: Credencial; qr: string }) {
               {fechaLarga(c.fecha)}, con una intensidad de {horasTexto(c.horas)}
               .
             </Text>
+            {e.mensaje && <Text style={s.mensaje}>{e.mensaje}</Text>}
             <View style={s.pie}>
               <View style={s.firma}>
                 <View style={s.firmaLinea} />
-                <Text style={s.firmaTexto}>Coordinación</Text>
-                <Text style={s.firmaTexto}>
-                  Centro de Prototipado · UNAL Manizales
-                </Text>
+                <Text style={s.firmaNombre}>{e.firmante}</Text>
+                <Text style={s.firmaTexto}>{e.cargo}</Text>
               </View>
               <View style={s.qrCaja}>
                 <Image src={qr} style={s.qr} />

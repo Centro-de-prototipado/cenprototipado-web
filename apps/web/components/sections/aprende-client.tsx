@@ -107,6 +107,11 @@ export function AprendeClient({
                 Ver el canal <YoutubeIcon data-icon="inline-end" />
               </Button>
             </a>
+            <Link href="/aprende/cursos">
+              <Button size="lg" variant="outline">
+                Cursos con certificado <ArrowRightIcon data-icon="inline-end" />
+              </Button>
+            </Link>
           </Reveal>
         </div>
 
