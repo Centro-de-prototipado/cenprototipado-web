@@ -56,6 +56,20 @@ function Acceso() {
   const estado = useCoordinacion()
   if (estado === undefined)
     return <p className="text-sm text-muted-foreground">Cargando…</p>
+  if (estado && !estado.esCoordinador && estado.aulas.length > 0)
+    return (
+      <div className="flex flex-col gap-6">
+        <p className="m-0 max-w-[65ch] border-l-4 border-primary pl-4 text-sm text-muted-foreground">
+          Como gestor de{" "}
+          <strong className="text-foreground">
+            {estado.aulas.map((a) => a.nombre).join(", ")}
+          </strong>{" "}
+          puedes crear cursos a nombre de tu aula. Cuando estén listos, envíalos
+          al Centro: el Centro los revisa y los publica en Aprende.
+        </p>
+        <GestionCursos acceso={{ centro: false, aulas: estado.aulas }} />
+      </div>
+    )
   if (estado === null || !estado.esCoordinador)
     return (
       <div className="flex max-w-xl flex-col gap-3 border p-6">
@@ -113,7 +127,11 @@ function Pestanas() {
         id={`panel-${pestana}`}
         aria-labelledby={`tab-${pestana}`}
       >
-        {pestana === "charlas" ? <Panel /> : <GestionCursos />}
+        {pestana === "charlas" ? (
+          <Panel />
+        ) : (
+          <GestionCursos acceso={{ centro: true, aulas: [] }} />
+        )}
       </div>
     </div>
   )

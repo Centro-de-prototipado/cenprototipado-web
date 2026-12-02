@@ -25,7 +25,8 @@ export function MenuCuentaCentro({
 }
 
 function Menu({ anchoCompleto }: { anchoCompleto: boolean }) {
-  const gestiona = useCoordinacion()?.esCoordinador === true
+  const rol = useCoordinacion()
+  const gestiona = !!rol && (rol.esCoordinador || rol.aulas.length > 0)
   return (
     <MenuCuenta
       className={anchoCompleto ? "flex-1" : undefined}

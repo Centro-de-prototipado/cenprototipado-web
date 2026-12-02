@@ -22,7 +22,7 @@ export type Tema = {
 }
 
 const CAMPOS =
-  "id, slug, titulo, resumen, descripcion, horas, nivel, nota_minima, publicado, estilo, created_at"
+  "id, slug, titulo, resumen, descripcion, horas, nivel, nota_minima, publicado, estilo, ofrecido_por, created_at"
 
 export async function cursosPublicados(): Promise<Curso[]> {
   const { data, error } = await cliente()

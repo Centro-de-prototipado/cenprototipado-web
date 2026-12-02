@@ -30,7 +30,12 @@ import {
   useSesion,
   useSupabase,
 } from "@cen/auth"
-import { idYoutube, type Curso, type Leccion } from "@/lib/aprende/cursos"
+import {
+  esArchivoVideo,
+  idYoutube,
+  type Curso,
+  type Leccion,
+} from "@/lib/aprende/cursos"
 import type { Tema } from "@/lib/aprende/cursos-publicos"
 import { urlCertificadoPdf } from "@/lib/aprende/credenciales"
 import { configCuenta } from "@/lib/cuenta-config"
@@ -385,6 +390,17 @@ function Aula({
                   title={leccion.titulo}
                   className="aspect-video w-full"
                 />
+              ) : esArchivoVideo(leccion.url) ? (
+                <video
+                  key={leccion.id}
+                  src={leccion.url!}
+                  controls
+                  preload="metadata"
+                  playsInline
+                  className="aspect-video w-full bg-black"
+                >
+                  <a href={leccion.url!}>Descargar el video</a>
+                </video>
               ) : (
                 <a
                   href={leccion.url ?? "#"}

@@ -74,6 +74,7 @@ async function Lista() {
           <div className="flex flex-1 flex-col gap-2">
             <p className="m-0 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
               {NIVELES[c.nivel]} · {horasTexto(c.horas)}
+              {c.ofrecido_por && ` · ${c.ofrecido_por}`}
             </p>
             <h2 className="m-0 text-lg font-bold">
               <Link

@@ -56,6 +56,11 @@ async function Contenido({ params }: Props) {
           <h1 className="m-0 text-3xl leading-[1.05] font-extrabold tracking-[-0.015em] text-balance md:text-5xl">
             {curso.titulo}
           </h1>
+          {curso.ofrecido_por && (
+            <p className="m-0 text-sm font-semibold">
+              Ofrecido por {curso.ofrecido_por} · Red STEAM Caldas
+            </p>
+          )}
           <p className="m-0 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
             {curso.resumen}
           </p>

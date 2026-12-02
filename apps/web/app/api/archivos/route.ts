@@ -7,7 +7,7 @@ import {
 } from "@cen/auth/proyecto"
 import { configR2, urlPublica, urlSubida } from "@/lib/r2"
 
-// Subida de archivos a Cloudflare R2. Solo coordinación (rol de red.miembros).
+// Subida de archivos a Cloudflare R2. Coordinación o gestores de aula (roles de red.miembros).
 //
 //   POST /api/archivos  { nombre, tipo, tamano, carpeta }
 //   Authorization: Bearer <token de sesión de Supabase>
@@ -15,7 +15,7 @@ import { configR2, urlPublica, urlSubida } from "@/lib/r2"
 // Responde { subida, url }: el navegador hace PUT del archivo a `subida` y guarda `url`.
 
 const CARPETAS = new Set(["cursos", "charlas", "aulas", "proyectos"])
-const MAX_BYTES = 100 * 1024 * 1024
+const MAX_BYTES = 1024 * 1024 * 1024
 
 const sinTildes = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
@@ -50,11 +50,22 @@ export async function POST(request: NextRequest) {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const { data: esCoordinador } = await sb.schema("red").rpc("es_coordinador")
-  if (esCoordinador !== true)
-    return NextResponse.json(
-      { error: "Solo el equipo de coordinación puede subir archivos." },
-      { status: 403 }
-    )
+  if (esCoordinador !== true) {
+    // Gestores de aula: pueden subir los archivos de sus cursos y proyectos.
+    const { count } = await sb
+      .schema("red")
+      .from("miembros")
+      .select("id", { count: "exact", head: true })
+      .eq("rol", "gestor")
+    if (!count)
+      return NextResponse.json(
+        {
+          error:
+            "Solo la coordinación o los gestores de aula pueden subir archivos.",
+        },
+        { status: 403 }
+      )
+  }
 
   const cuerpo = (await request.json().catch(() => null)) as {
     nombre?: unknown
@@ -69,7 +80,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Datos incompletos." }, { status: 400 })
   if (tamano <= 0 || tamano > MAX_BYTES)
     return NextResponse.json(
-      { error: "El archivo debe pesar menos de 100 MB." },
+      { error: "El archivo debe pesar menos de 1 GB." },
       { status: 400 }
     )
 

@@ -1,7 +1,9 @@
 "use client"
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
@@ -19,7 +21,9 @@ import {
   PaletteIcon,
   PencilIcon,
   PlusIcon,
+  SendIcon,
   Trash2Icon,
+  Undo2Icon,
 } from "lucide-react"
 import { Aviso, mensajeError, useSupabase } from "@cen/auth"
 import type { Estilo } from "@/lib/aprende/estilo"
@@ -35,11 +39,36 @@ import { EditorEstilo } from "@/components/aprende/editor-estilo"
 import { CertificadosEmitidos } from "@/components/aprende/certificados-emitidos"
 import { SubirArchivo } from "@/components/aprende/subir-archivo"
 import { Button } from "@/components/ui/button"
+import type { AulaGestionada } from "@/lib/aprende/use-coordinacion"
 
 const control =
   "block min-h-11 w-full border border-input bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 const etiqueta = "block text-sm font-semibold"
 type AvisoT = { tipo: "exito" | "error"; texto: string } | null
+
+/** Quién gestiona: el Centro (publica todo) o el gestor de una o varias aulas. */
+export type AccesoCursos = { centro: boolean; aulas: AulaGestionada[] }
+const AccesoCtx = createContext<AccesoCursos>({ centro: true, aulas: [] })
+const useAcceso = () => useContext(AccesoCtx)
+
+function estadoCurso(c: Curso): { texto: string; clase: string } {
+  if (c.publicado)
+    return {
+      texto: "Publicado",
+      clase: "text-emerald-600 dark:text-emerald-400",
+    }
+  if (c.revision === "enviado")
+    return {
+      texto: "Enviado al Centro",
+      clase: "text-sky-700 dark:text-sky-300",
+    }
+  if (c.revision === "rechazado")
+    return {
+      texto: "Devuelto con comentarios",
+      clase: "text-red-700 dark:text-red-300",
+    }
+  return { texto: "Borrador", clase: "text-amber-700 dark:text-amber-300" }
+}
 
 function useAprende() {
   const sb = useSupabase()
@@ -47,7 +76,16 @@ function useAprende() {
 }
 
 /** Cursos virtuales del Centro: crear, armar lecciones y evaluación, publicar y hacer seguimiento. */
-export function GestionCursos() {
+export function GestionCursos({ acceso }: { acceso: AccesoCursos }) {
+  return (
+    <AccesoCtx.Provider value={acceso}>
+      <ListaCursos />
+    </AccesoCtx.Provider>
+  )
+}
+
+function ListaCursos() {
+  const { centro } = useAcceso()
   const aprende = useAprende()
   const [cursos, setCursos] = useState<Curso[] | null>(null)
   const [elegido, setElegido] = useState<string | null>(null)
@@ -58,6 +96,7 @@ export function GestionCursos() {
       aprende
         .from("cursos")
         .select("*, inscripciones(count)")
+        .order("enviado_at", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: false }),
     [aprende]
   )
@@ -93,6 +132,10 @@ export function GestionCursos() {
   }
 
   const curso = cursos?.find((c) => c.id === elegido) ?? null
+  const pendientes = centro
+    ? (cursos ?? []).filter((c) => c.revision === "enviado" && !c.publicado)
+        .length
+    : 0
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,22rem)_1fr]">
@@ -100,7 +143,9 @@ export function GestionCursos() {
         onCreado={(id, titulo) => {
           setAviso({
             tipo: "exito",
-            texto: `Curso «${titulo}» creado como borrador. Agrégale lecciones y publícalo.`,
+            texto: centro
+              ? `Curso «${titulo}» creado como borrador. Agrégale lecciones y publícalo.`
+              : `Curso «${titulo}» creado como borrador. Agrégale lecciones y envíalo al Centro.`,
           })
           setElegido(id)
           recargar()
@@ -112,6 +157,14 @@ export function GestionCursos() {
           <h2 id="cursos-titulo" className="text-base font-bold">
             Cursos
           </h2>
+          {pendientes > 0 && (
+            <p className="mt-2 border-l-4 border-sky-600 bg-sky-50 px-3 py-2 text-sm dark:bg-sky-950/40">
+              {pendientes === 1
+                ? "1 curso de un aula espera tu revisión."
+                : `${pendientes} cursos de aulas esperan tu revisión.`}{" "}
+              Ábrelo y ve a «Datos y diseño» para publicarlo o devolverlo.
+            </p>
+          )}
           {cursos === null ? (
             <p className="mt-3 text-sm text-muted-foreground">Cargando…</p>
           ) : cursos.length === 0 ? (
@@ -130,15 +183,10 @@ export function GestionCursos() {
                     <p className="m-0 text-xs text-muted-foreground">
                       {horasTexto(c.horas)} · {NIVELES[c.nivel]} ·{" "}
                       {c.inscripciones?.[0]?.count ?? 0} inscritos ·{" "}
-                      <span
-                        className={
-                          c.publicado
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-amber-700 dark:text-amber-300"
-                        }
-                      >
-                        {c.publicado ? "Publicado" : "Borrador"}
+                      <span className={estadoCurso(c).clase}>
+                        {estadoCurso(c).texto}
                       </span>
+                      {c.ofrecido_por && <> · {c.ofrecido_por}</>}
                     </p>
                   </div>
                   <Button
@@ -150,15 +198,17 @@ export function GestionCursos() {
                     <PencilIcon data-icon="inline-start" /> Abrir
                     <span className="sr-only"> «{c.titulo}»</span>
                   </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => borrar(c)}
-                  >
-                    <Trash2Icon data-icon="inline-start" /> Borrar
-                    <span className="sr-only"> «{c.titulo}»</span>
-                  </Button>
+                  {(centro || !c.publicado) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => borrar(c)}
+                    >
+                      <Trash2Icon data-icon="inline-start" /> Borrar
+                      <span className="sr-only"> «{c.titulo}»</span>
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -178,6 +228,8 @@ function NuevoCurso({
   onCreado: (id: string, titulo: string) => void
 }) {
   const aprende = useAprende()
+  const { centro, aulas } = useAcceso()
+  const [aulaId, setAulaId] = useState(aulas[0]?.id ?? "")
   const [d, setD] = useState({
     titulo: "",
     resumen: "",
@@ -208,17 +260,29 @@ function NuevoCurso({
       if (!count) break
       slug = `${base}-${i}`
     }
-    const { data, error } = await aprende
+    const fila = {
+      titulo: d.titulo.trim(),
+      resumen: d.resumen.trim(),
+      horas,
+      nivel: d.nivel,
+      ...(centro ? {} : { aula_id: aulaId }),
+    }
+    let r = await aprende
       .from("cursos")
-      .insert({
-        titulo: d.titulo.trim(),
-        resumen: d.resumen.trim(),
-        horas,
-        nivel: d.nivel,
-        slug,
-      })
+      .insert({ ...fila, slug })
       .select("id")
       .single()
+    // Otro borrador (de otra aula, que no vemos) ya usa ese enlace: se agrega un sufijo.
+    for (let i = 0; i < 3 && r.error?.code === "23505"; i++)
+      r = await aprende
+        .from("cursos")
+        .insert({
+          ...fila,
+          slug: `${base.slice(0, 64)}-${Math.random().toString(36).slice(2, 7)}`,
+        })
+        .select("id")
+        .single()
+    const { data, error } = r
     setGuardando(false)
     if (error) return setError(mensajeError(error))
     onCreado(data.id, d.titulo.trim())
@@ -231,9 +295,30 @@ function NuevoCurso({
         Nuevo curso
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Queda como borrador hasta que lo publiques.
+        {centro
+          ? "Queda como borrador hasta que lo publiques."
+          : "Queda como borrador. Cuando esté listo, envíalo al Centro para que lo publique."}
       </p>
       <form onSubmit={crear} noValidate className="mt-4 flex flex-col gap-4">
+        {!centro && aulas.length > 1 && (
+          <div className="space-y-1.5">
+            <label htmlFor="nc-aula" className={etiqueta}>
+              Aula que ofrece el curso
+            </label>
+            <select
+              id="nc-aula"
+              value={aulaId}
+              onChange={(e) => setAulaId(e.target.value)}
+              className={control}
+            >
+              {aulas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="space-y-1.5">
           <label htmlFor="nc-titulo" className={etiqueta}>
             Nombre del curso
@@ -316,11 +401,24 @@ function DetalleCurso({
   curso: Curso
   onCambio: () => void
 }) {
-  const [vista, setVista] = useState<(typeof PESTANAS)[number][0]>("contenido")
+  const { centro } = useAcceso()
+  const soloLectura = !centro && curso.publicado
+  const [vista, setVista] = useState<(typeof PESTANAS)[number][0]>(
+    soloLectura ? "seguimiento" : "contenido"
+  )
+  const pestanas = soloLectura
+    ? PESTANAS.filter(([id]) => id === "seguimiento")
+    : PESTANAS
   return (
     <section aria-label={`Curso ${curso.titulo}`} className="border">
+      {soloLectura && (
+        <p className="m-0 border-b bg-muted/50 px-4 py-3 text-sm">
+          Este curso ya está publicado. Para cambiar su contenido, escribe al
+          Centro.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2 border-b p-2">
-        {PESTANAS.map(([id, texto, Icono]) => (
+        {pestanas.map(([id, texto, Icono]) => (
           <Button
             key={id}
             type="button"
@@ -514,7 +612,7 @@ function Lecciones({ curso }: { curso: Curso }) {
                 }
                 className={control}
               >
-                <option value="video">Video (YouTube)</option>
+                <option value="video">Video (YouTube o archivo)</option>
                 <option value="texto">Texto</option>
                 <option value="enlace">Enlace o archivo</option>
               </select>
@@ -538,7 +636,7 @@ function Lecciones({ curso }: { curso: Curso }) {
             <div className="space-y-1.5">
               <label htmlFor="lc-url" className={etiqueta}>
                 {d.tipo === "video"
-                  ? "Enlace del video de YouTube"
+                  ? "Enlace de YouTube o del video subido"
                   : "Enlace (documento, carpeta, página)"}
               </label>
               <input
@@ -549,6 +647,20 @@ function Lecciones({ curso }: { curso: Curso }) {
                 value={d.url}
                 onChange={(e) => setD({ ...d, url: e.target.value })}
                 className={control}
+              />
+              <SubirArchivo
+                carpeta="cursos"
+                aceptar={
+                  d.tipo === "video"
+                    ? "video/mp4,video/webm,video/quicktime"
+                    : undefined
+                }
+                texto={
+                  d.tipo === "video"
+                    ? "Subir video (MP4 o WebM, hasta 1 GB)"
+                    : "Subir archivo (PDF, ZIP…)"
+                }
+                onSubido={(a) => setD((p) => ({ ...p, url: a.url }))}
               />
             </div>
           )}
@@ -927,6 +1039,8 @@ function DisenoCurso({
   onGuardado: () => void
 }) {
   const aprende = useAprende()
+  const { centro } = useAcceso()
+  const [nota, setNota] = useState("")
   const [d, setD] = useState({
     titulo: curso.titulo,
     resumen: curso.resumen,
@@ -943,7 +1057,7 @@ function DisenoCurso({
 
   async function guardar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const nota = Number(d.nota_minima)
+    const notaMin = Number(d.nota_minima)
     if (d.titulo.trim().length < 3)
       return setAviso({ tipo: "error", texto: "Escribe el nombre del curso." })
     if (d.resumen.trim().length < 10)
@@ -953,7 +1067,7 @@ function DisenoCurso({
       })
     if (!(horas > 0 && horas <= 200))
       return setAviso({ tipo: "error", texto: "Escribe las horas del curso." })
-    if (!(nota >= 0 && nota <= 100))
+    if (!(notaMin >= 0 && notaMin <= 100))
       return setAviso({ tipo: "error", texto: "La nota mínima va de 0 a 100." })
     setGuardando(true)
     const limpio = Object.fromEntries(
@@ -969,8 +1083,8 @@ function DisenoCurso({
         descripcion: d.descripcion.trim() || null,
         horas,
         nivel: d.nivel,
-        nota_minima: nota,
-        publicado: d.publicado,
+        nota_minima: notaMin,
+        ...(centro ? { publicado: d.publicado } : {}),
         estilo: limpio,
       })
       .eq("id", curso.id)
@@ -982,6 +1096,39 @@ function DisenoCurso({
         ? "Guardado. El curso está publicado en Aprende."
         : "Guardado como borrador.",
     })
+    onGuardado()
+  }
+
+  /** Cambia el estado de revisión: el aula envía; el Centro aprueba o devuelve. */
+  async function revisar(accion: "enviar" | "aprobar" | "devolver") {
+    if (accion === "devolver" && nota.trim().length < 5)
+      return setAviso({
+        tipo: "error",
+        texto: "Escribe qué debe corregir el aula antes de devolver el curso.",
+      })
+    setGuardando(true)
+    const cambios =
+      accion === "enviar"
+        ? { revision: "enviado" }
+        : accion === "aprobar"
+          ? { publicado: true, nota_revision: null }
+          : { revision: "rechazado", nota_revision: nota.trim() }
+    const { error } = await aprende
+      .from("cursos")
+      .update(cambios)
+      .eq("id", curso.id)
+    setGuardando(false)
+    if (error) return setAviso({ tipo: "error", texto: mensajeError(error) })
+    setAviso({
+      tipo: "exito",
+      texto:
+        accion === "enviar"
+          ? "Enviado. El Centro lo revisará y verás su respuesta aquí."
+          : accion === "aprobar"
+            ? "Curso aprobado y publicado en Aprende."
+            : "Curso devuelto al aula con tu comentario.",
+    })
+    if (accion === "aprobar") setD((p) => ({ ...p, publicado: true }))
     onGuardado()
   }
 
@@ -1075,15 +1222,87 @@ function DisenoCurso({
           />
         </div>
       </div>
-      <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 border px-4 text-sm font-semibold">
-        <input
-          type="checkbox"
-          checked={d.publicado}
-          onChange={(e) => setD({ ...d, publicado: e.target.checked })}
-          className="size-5 accent-[var(--primary)]"
-        />
-        Publicado en Aprende (cualquier persona con cuenta puede inscribirse)
-      </label>
+      {centro && curso.revision === "enviado" && !curso.publicado && (
+        <div className="flex flex-col gap-3 border-2 border-sky-600 p-4">
+          <p className="m-0 text-sm font-bold">
+            Solicitud de publicación
+            {curso.ofrecido_por ? ` · ${curso.ofrecido_por}` : ""}
+          </p>
+          <p className="m-0 text-sm text-muted-foreground">
+            Revisa las lecciones y la evaluación. Si está bien, apruébalo; si
+            no, devuélvelo con un comentario para el aula.
+          </p>
+          <label htmlFor="dcu-nota-rev" className={etiqueta}>
+            Comentario para el aula (si lo devuelves)
+          </label>
+          <textarea
+            id="dcu-nota-rev"
+            rows={3}
+            maxLength={1000}
+            value={nota}
+            onChange={(e) => setNota(e.target.value)}
+            className={`${control} py-2`}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              disabled={guardando}
+              onClick={() => revisar("aprobar")}
+            >
+              <CheckIcon data-icon="inline-start" /> Aprobar y publicar
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={guardando}
+              onClick={() => revisar("devolver")}
+            >
+              <Undo2Icon data-icon="inline-start" /> Devolver al aula
+            </Button>
+          </div>
+        </div>
+      )}
+      {centro ? (
+        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 border px-4 text-sm font-semibold">
+          <input
+            type="checkbox"
+            checked={d.publicado}
+            onChange={(e) => setD({ ...d, publicado: e.target.checked })}
+            className="size-5 accent-[var(--primary)]"
+          />
+          Publicado en Aprende (cualquier persona con cuenta puede inscribirse)
+        </label>
+      ) : (
+        <div className="flex flex-col gap-3 border p-4">
+          <p className="m-0 text-sm">
+            <span className="font-semibold">Estado:</span>{" "}
+            <span className={estadoCurso(curso).clase}>
+              {estadoCurso(curso).texto}
+            </span>
+          </p>
+          {curso.revision === "rechazado" && curso.nota_revision && (
+            <Aviso tipo="error">
+              Comentario del Centro: {curso.nota_revision}
+            </Aviso>
+          )}
+          {curso.revision === "enviado" ? (
+            <p className="m-0 text-sm text-muted-foreground">
+              El Centro está revisando el curso. Aún puedes corregirlo.
+            </p>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={guardando}
+              onClick={() => revisar("enviar")}
+              className="w-fit"
+            >
+              <SendIcon data-icon="inline-start" /> Enviar al Centro para
+              publicar
+            </Button>
+          )}
+        </div>
+      )}
       <div className="border-t pt-5">
         <h3 className="text-base font-bold">
           Diseño de la insignia y el certificado
