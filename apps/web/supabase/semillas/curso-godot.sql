@@ -34,8 +34,8 @@ begin
 
 Antes de empezar, descarga y descomprime estos dos archivos. Traen las imágenes del taller: el tileset del mundo, el personaje y los objetos del juego.
 
-- [Recursos del taller (assets_taller.zip)](https://drive.google.com/file/d/1e-fm_LiEAveNgFdOhv3-d-4Je3wPNrr3/view?usp=sharing)
-- [Paquete de gráficos top-down (top-down-reflections-2.zip)](https://drive.google.com/file/d/1DZ_8yOYFwnnI6dlTfbPLys0PMo6Xje9d/view?usp=drive_link)
+- [Imágenes del juego: cofres, llave, letrero e insignia (assets_taller.zip)](https://pub-721a8c092fe74c0992f7ca298889f884.r2.dev/cursos/godot/assets_taller.zip)
+- [Proyecto base de Godot con el personaje y el mundo (top-down-reflections-2.zip)](https://pub-721a8c092fe74c0992f7ca298889f884.r2.dev/cursos/godot/top-down-reflections-2.zip)
 
 Si no tienes el proyecto **Taller Godot**, crea uno nuevo en Godot y copia dentro las carpetas descomprimidas.
 
