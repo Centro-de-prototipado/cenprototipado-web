@@ -1,0 +1,43 @@
+# Publica la Red STEAM (apps/red, sitio estático) en Cloudflare Pages en cada cambio a main.
+# Secretos del repositorio: CLOUDFLARE_API_TOKEN (permiso Cloudflare Pages: Edit) y
+# CLOUDFLARE_ACCOUNT_ID. Las variables NEXT_PUBLIC_* son públicas (van en el navegador).
+name: Red STEAM · Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/red/**"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/red-cloudflare.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: red-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NEXT_PUBLIC_RED_STEAM_URL: https://red-steam-caldas.pages.dev
+      NEXT_PUBLIC_CENTRO_URL: https://cenprototipado.vercel.app
+      NEXT_PUBLIC_SUPABASE_URL: https://hlbvnqxobjetnikxozre.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_F_DvK92YcvREwp3SjPaa7Q_BXUd5jYW
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @cen/red build
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/red/out --project-name red-steam-caldas --branch main --commit-dirty=true
