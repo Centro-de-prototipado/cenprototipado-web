@@ -270,7 +270,10 @@ export function RedMap({ aulas }: { aulas: Aula[] }) {
             <span className="text-slate-400">Ubicación por confirmar: {sinUbicar.map((a) => a.nombre).join(", ")}</span>
           )}
           {proximosColegios.length > 0 && (
-            <span className="text-slate-400">Próximamente: {proximosColegios.length} colegios más (ver el directorio)</span>
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="inline-block size-2 rotate-45 border border-dashed border-slate-400" />
+              Próximamente ({proximosColegios.length})
+            </span>
           )}
           <span className="text-slate-400">Límites: OpenStreetMap</span>
         </>

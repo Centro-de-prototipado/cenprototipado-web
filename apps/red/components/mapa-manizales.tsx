@@ -106,7 +106,7 @@ export function MapaManizalesSvg({ aulas }: { aulas: Aula[] }) {
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="mz-title mz-desc" className="block h-auto w-full">
       <title id="mz-title">Mapa de Manizales con las aulas de colegio</title>
       <desc id="mz-desc">
-        {`Manizales con sus comunas y corregimientos. El Centro de Prototipado es el nodo central y ${ubicados.length} aulas de colegio aparecen en su ubicación. La lista de aulas debajo del mapa tiene la misma información.`}
+        {`Manizales con sus comunas y corregimientos. El Centro de Prototipado es el nodo central y ${ubicados.length} aulas de colegio aparecen en su ubicación; las que están en instalación se marcan como próximamente. La lista de aulas debajo del mapa tiene la misma información.`}
       </desc>
       <defs>
         <pattern id="mz-grid-minor" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -165,6 +165,7 @@ export function MapaManizalesSvg({ aulas }: { aulas: Aula[] }) {
       <g aria-hidden="true">
         {puntos.map(({ aula, x, y }, i) => {
           const d = arco([x, y], hub)
+          if (aula.proximamente) return <path key={aula.slug} d={d} className="red-map__line--proximo" />
           return (
             <g key={aula.slug}>
               <path d={d} className="red-map__line red-map__line--fina" />
@@ -184,13 +185,15 @@ export function MapaManizalesSvg({ aulas }: { aulas: Aula[] }) {
           <a
             key={aula.slug}
             href={`/aulas/${aula.slug}`}
-            aria-label={`${aula.nombre}${aula.ubicacion_aproximada ? ", ubicación aproximada" : ""}`}
+            aria-label={`${aula.nombre}${aula.proximamente ? ", próximamente" : ""}${aula.ubicacion_aproximada ? ", ubicación aproximada" : ""}`}
             className="red-map__node"
           >
             <rect x={x - 11} y={y - 11} width="22" height="22" fill="transparent" />
             {aula.ubicacion_aproximada && <circle cx={x} cy={y} r="12" className="red-map__aprox" />}
-            <rect x={x - 5.5} y={y - 5.5} width="11" height="11" transform={`rotate(45 ${x} ${y})`} className="red-map__diamond" />
-            <text x={r.tx} y={r.ty} textAnchor={r.anchor} className="red-map__label red-map__label--colegio">
+            <rect x={x - 5.5} y={y - 5.5} width="11" height="11" transform={`rotate(45 ${x} ${y})`} className={aula.proximamente ? "red-map__dot--proximo" : "red-map__diamond"} />
+            <text x={r.tx} y={r.ty} textAnchor={r.anchor}
+              className={`red-map__label red-map__label--colegio${aula.proximamente ? " red-map__label--proximo" : ""}`}
+            >
               {corto(aula.nombre).toUpperCase()}
             </text>
           </a>
