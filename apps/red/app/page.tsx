@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { ArrowRightIcon, BadgeCheckIcon, CalculatorIcon, MegaphoneIcon, SchoolIcon } from "lucide-react"
 import { RedMap } from "@/components/red-map"
+import { ProyectosDestacados } from "@/components/proyectos/proyectos-publicos"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { Contador, TituloAnimado, TituloEntrada } from "@/components/ui/animaciones"
@@ -106,6 +107,8 @@ export default async function HomePage() {
             </>
           )}
         </section>
+
+        <ProyectosDestacados />
 
         <section aria-labelledby="modulos-titulo" className={tipo.seccion}>
           <Antetitulo>Próximas etapas</Antetitulo>

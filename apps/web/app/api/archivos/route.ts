@@ -33,7 +33,35 @@ function nombreSeguro(nombre: string) {
   return e ? `${b}.${e}` : b
 }
 
+// La Red STEAM (otro dominio) también sube archivos aquí.
+const ORIGENES = new Set([
+  process.env.NEXT_PUBLIC_RED_STEAM_URL?.replace(/\/+$/, ""),
+  "https://red-steam-caldas.pages.dev",
+  "http://localhost:3001",
+])
+
+function conCors(request: NextRequest, res: NextResponse) {
+  const origen = request.headers.get("origin")
+  if (origen && ORIGENES.has(origen)) {
+    res.headers.set("Access-Control-Allow-Origin", origen)
+    res.headers.set("Vary", "Origin")
+  }
+  return res
+}
+
+export function OPTIONS(request: NextRequest) {
+  const res = conCors(request, new NextResponse(null, { status: 204 }))
+  res.headers.set("Access-Control-Allow-Methods", "POST, OPTIONS")
+  res.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+  res.headers.set("Access-Control-Max-Age", "86400")
+  return res
+}
+
 export async function POST(request: NextRequest) {
+  return conCors(request, await manejar(request))
+}
+
+async function manejar(request: NextRequest) {
   const cfg = configR2()
   if (!cfg)
     return NextResponse.json(

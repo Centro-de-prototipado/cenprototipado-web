@@ -8,9 +8,9 @@ export function TarjetaProyecto({ proyecto, mostrarAula = true }: { proyecto: Pr
   return (
     <li>
       <Link href={urlProyecto(proyecto.id)} className="iso-panel group flex h-full flex-col overflow-hidden">
-        {proyecto.portada_url ? (
+        {(proyecto.portada_url ?? proyecto.galeria?.[0]) ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={proyecto.portada_url} alt="" className="aspect-video w-full object-cover" loading="lazy" />
+          <img src={proyecto.portada_url ?? proyecto.galeria[0]} alt="" className="aspect-video w-full object-cover" loading="lazy" />
         ) : (
           <div aria-hidden="true" className="grid aspect-video place-items-center bg-[#0b1726] text-cyan-400/60">
             <FolderKanbanIcon className="size-10" />
