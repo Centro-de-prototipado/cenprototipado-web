@@ -6,6 +6,7 @@ import { ArrowUpRightIcon } from "lucide-react"
 import { useSupabase } from "@cen/auth"
 import { tipo } from "@/components/ui/tipografia"
 import { GestionProyectos } from "@/components/proyectos/gestion-proyectos"
+import { CotizacionesAula } from "@/components/servicios/cotizaciones"
 import { EditorAula } from "./editor-aula"
 import { Cargando, SinAcceso } from "./marco-panel"
 import { useRoles, type AulaCorta } from "./use-roles"
@@ -109,7 +110,11 @@ function Inventario({ aulas }: { aulas: AulaCorta[] }) {
         </Link>
       </div>
 
-      <EditorAula key={`datos-${aula.id}`} aula={aula} />
+      <CotizacionesAula key={`cot-${aula.id}`} aulaId={aula.id} aulaNombre={aula.nombre} />
+
+      <div className="border-t pt-8">
+        <EditorAula key={`datos-${aula.id}`} aula={aula} />
+      </div>
 
       <div className="border-t pt-8">
         <GestionProyectos key={aula.id} aula={aula} />

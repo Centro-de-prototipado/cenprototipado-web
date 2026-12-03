@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { ArrowLeftIcon, CalendarIcon, WrenchIcon } from "lucide-react"
+import { ArrowLeftIcon, CalculatorIcon, CalendarIcon, WrenchIcon } from "lucide-react"
 import { ContactoAula } from "@/components/contacto-aula"
 import { MunicipioMapa } from "@/components/municipio-mapa"
 import { ProyectosAula } from "@/components/proyectos/proyectos-publicos"
@@ -99,7 +99,7 @@ export default async function AulaPage({ params }: Props) {
             <ContactoAula
               aulaId={aula.id}
               nombre={aula.nombre}
-              inicial={{ direccion: aula.direccion, gestor_nombre: aula.gestor_nombre, whatsapp: aula.whatsapp, correo: aula.correo }}
+              inicial={{ direccion: aula.direccion, whatsapp: aula.whatsapp, correo: aula.correo }}
             />
           </aside>
         </section>
@@ -109,7 +109,7 @@ export default async function AulaPage({ params }: Props) {
           <Antetitulo>Qué ofrece</Antetitulo>
           <TituloAnimado id="servicios-titulo" texto="Servicios" className={tipo.h2} />
           <p className={tipo.bajada}>
-            Lo que el aula puede ofrecer con su dotación. Las tarifas las define cada aula: el precio se acuerda directamente con ella.
+            Lo que el aula puede ofrecer con su dotación. Con el cotizador ves un precio de referencia; el precio final lo confirma el aula.
           </p>
           {aula.servicios.length ? (
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -141,6 +141,14 @@ export default async function AulaPage({ params }: Props) {
             </ul>
           ) : (
             <p className="mt-6 border border-dashed p-6 text-muted-foreground">Esta aula aún no tiene servicios registrados.</p>
+          )}
+          {aula.servicios.length > 0 && !aula.proximamente && (
+            <Link
+              href={`/cotizar?aula=${aula.slug}`}
+              className="mt-6 inline-flex min-h-11 items-center gap-2 bg-primary px-5 font-semibold text-neutral-950"
+            >
+              <CalculatorIcon className="size-5" aria-hidden="true" /> Cotizar un trabajo en esta aula
+            </Link>
           )}
         </section>
 

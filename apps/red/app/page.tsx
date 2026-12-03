@@ -10,7 +10,6 @@ import { Antetitulo, tipo } from "@/components/ui/tipografia"
 import { ETIQUETA_TIPO, getAulas, type Aula } from "@/lib/red-data"
 
 const modulos = [
-  { icon: CalculatorIcon, titulo: "Servicios y cotizador", texto: "Impresión 3D, corte láser y CNC en las aulas, con contacto por WhatsApp o correo." },
   { icon: BadgeCheckIcon, titulo: "Capacitaciones y certificados", texto: "Certificados PDF de horas de formación, verificables con código o QR." },
   { icon: MegaphoneIcon, titulo: "Convocatorias", texto: "Buscador de oportunidades de financiación para aulas, colegios y municipios." },
   { icon: SchoolIcon, titulo: "Montar un aula", texto: "Solicitud de reunión para que un municipio o colegio se sume a la red." },
@@ -108,13 +107,29 @@ export default async function HomePage() {
           )}
         </section>
 
+        <section aria-labelledby="servicios-titulo" className={`border-b ${tipo.seccion}`}>
+          <Antetitulo>Servicios</Antetitulo>
+          <TituloAnimado id="servicios-titulo" texto="Manda a hacer tu pieza" acento="tu pieza" className={tipo.h2} />
+          <p className={tipo.bajada}>
+            Impresión 3D, corte láser, CNC, electrónica y escaneo 3D en las aulas. Calcula un precio de referencia y envía tu archivo al aula más cercana.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/cotizar" className="inline-flex min-h-11 items-center gap-2 bg-primary px-5 font-semibold text-neutral-950">
+              <CalculatorIcon className="size-5" aria-hidden="true" /> Abrir el cotizador
+            </Link>
+            <Link href="/servicios" className="inline-flex min-h-11 items-center gap-2 border px-5 font-semibold hover:bg-accent">
+              Ver el catálogo <ArrowRightIcon className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+
         <ProyectosDestacados />
 
         <section aria-labelledby="modulos-titulo" className={tipo.seccion}>
           <Antetitulo>Próximas etapas</Antetitulo>
           <TituloAnimado id="modulos-titulo" texto="Lo que viene" acento="viene" className={tipo.h2} />
           <p className={tipo.bajada}>Módulos en construcción durante las próximas etapas del proyecto.</p>
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-8 grid gap-3 sm:grid-cols-3">
             {modulos.map(({ icon: Icon, titulo, texto }) => (
               <li key={titulo} className="iso-panel p-5">
                 <Icon className="size-5 text-link" aria-hidden="true" />

@@ -16,7 +16,7 @@ export default function Pagina() {
           <EncabezadoPanel
             antetitulo="Privado · Gestor de aula"
             titulo="Mi aula"
-            descripcion="Actualiza los datos de tu aula, publica sus proyectos y consulta su inventario."
+            descripcion="Responde las cotizaciones, actualiza los datos de tu aula, publica sus proyectos y consulta su inventario."
           />
         </section>
         <section className={tipo.seccion}>

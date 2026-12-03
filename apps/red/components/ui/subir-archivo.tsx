@@ -6,6 +6,22 @@ import { Aviso, useSupabase } from "@cen/auth"
 import { CENTRO_URL } from "@/lib/site-config"
 
 export type ArchivoSubido = { url: string; nombre: string; tipo: string }
+export type CarpetaR2 = "aulas" | "proyectos" | "cotizaciones"
+
+/** Sube un archivo a R2: el sitio del Centro firma la subida y el navegador hace el PUT. */
+export async function subirArchivoR2(archivo: File, carpeta: CarpetaR2, token: string): Promise<ArchivoSubido> {
+  const tipo = archivo.type || "application/octet-stream"
+  const r = await fetch(`${CENTRO_URL}/api/archivos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ nombre: archivo.name, tipo, tamano: archivo.size, carpeta }),
+  })
+  const res = (await r.json().catch(() => ({}))) as { subida?: string; url?: string; error?: string }
+  if (!r.ok || !res.subida || !res.url) throw new Error(res.error ?? "No se pudo preparar la subida.")
+  const put = await fetch(res.subida, { method: "PUT", headers: { "Content-Type": tipo }, body: archivo })
+  if (!put.ok) throw new Error(`No se pudo subir «${archivo.name}».`)
+  return { url: res.url, nombre: archivo.name, tipo }
+}
 
 /**
  * Botón para subir archivos a Cloudflare R2. El sitio del Centro firma la subida
@@ -20,7 +36,7 @@ export function SubirArchivo({
   varios = false,
   deshabilitado = false,
 }: {
-  carpeta: "aulas" | "proyectos"
+  carpeta: CarpetaR2
   onSubido: (a: ArchivoSubido) => void
   aceptar?: string
   texto?: string
@@ -33,17 +49,7 @@ export function SubirArchivo({
   const [error, setError] = useState<string | null>(null)
 
   async function subirUno(archivo: File, token: string) {
-    const tipo = archivo.type || "application/octet-stream"
-    const r = await fetch(`${CENTRO_URL}/api/archivos`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ nombre: archivo.name, tipo, tamano: archivo.size, carpeta }),
-    })
-    const res = (await r.json().catch(() => ({}))) as { subida?: string; url?: string; error?: string }
-    if (!r.ok || !res.subida || !res.url) throw new Error(res.error ?? "No se pudo preparar la subida.")
-    const put = await fetch(res.subida, { method: "PUT", headers: { "Content-Type": tipo }, body: archivo })
-    if (!put.ok) throw new Error(`No se pudo subir «${archivo.name}».`)
-    onSubido({ url: res.url, nombre: archivo.name, tipo })
+    onSubido(await subirArchivoR2(archivo, carpeta, token))
   }
 
   async function subir(archivos: File[]) {

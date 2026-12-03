@@ -4,10 +4,10 @@ import { useEffect, useState } from "react"
 import { MailIcon, MapPinIcon, MessageCircleIcon } from "lucide-react"
 import { useSupabase } from "@cen/auth"
 import { tipo } from "@/components/ui/tipografia"
+import { enlaceWhatsapp, registrarContacto } from "@/lib/contactos"
 
 export type DatosContacto = {
   direccion: string | null
-  gestor_nombre: string | null
   whatsapp: string | null
   correo: string | null
 }
@@ -22,7 +22,7 @@ export function ContactoAula({ aulaId, nombre, inicial }: { aulaId: string; nomb
     let vigente = true
     sb.schema("red")
       .from("aulas")
-      .select("direccion, gestor_nombre, whatsapp, correo")
+      .select("direccion, whatsapp, correo")
       .eq("id", aulaId)
       .maybeSingle()
       .then(({ data }) => {
@@ -33,7 +33,7 @@ export function ContactoAula({ aulaId, nombre, inicial }: { aulaId: string; nomb
     }
   }, [sb, aulaId])
 
-  const whatsapp = datos.whatsapp?.replace(/\D/g, "")
+  const whatsapp = enlaceWhatsapp(datos.whatsapp, `Hola, escribo desde la Red STEAM de Caldas sobre el ${nombre}.`)
   return (
     <div className="iso-panel p-5">
       <h2 className={tipo.h3}>Contacto</h2>
@@ -45,17 +45,17 @@ export function ContactoAula({ aulaId, nombre, inicial }: { aulaId: string; nomb
       )}
       {whatsapp || datos.correo ? (
         <div className="mt-3 flex flex-col gap-2">
-          {datos.gestor_nombre && <p className="text-sm text-muted-foreground">Gestor: {datos.gestor_nombre}</p>}
           {whatsapp && (
             <a
-              href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola, escribo desde la Red STEAM de Caldas sobre el ${nombre}.`)}`}
+              href={whatsapp}
+              onClick={() => registrarContacto(sb, aulaId, "whatsapp", "aula")}
               className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#25d366] px-4 font-semibold text-neutral-950"
             >
               <MessageCircleIcon className="size-5" aria-hidden="true" /> Escribir por WhatsApp
             </a>
           )}
           {datos.correo && (
-            <a href={`mailto:${datos.correo}`} className="inline-flex min-h-11 items-center justify-center gap-2 border px-4 font-medium break-all hover:bg-accent">
+            <a href={`mailto:${datos.correo}`} onClick={() => registrarContacto(sb, aulaId, "correo", "aula")} className="inline-flex min-h-11 items-center justify-center gap-2 border px-4 font-medium break-all hover:bg-accent">
               <MailIcon className="size-5 shrink-0" aria-hidden="true" /> {datos.correo}
             </a>
           )}

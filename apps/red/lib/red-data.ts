@@ -15,7 +15,6 @@ export type Aula = {
   anio_dotacion: number | null
   descripcion: string | null
   direccion: string | null
-  gestor_nombre: string | null
   whatsapp: string | null
   correo: string | null
   foto_url: string | null
@@ -55,7 +54,7 @@ function client() {
 }
 
 const AULA_COLS =
-  "id, slug, nombre, tipo, institucion, anio_dotacion, descripcion, direccion, gestor_nombre, whatsapp, correo, foto_url, lat, lon, ubicacion_aproximada, proximamente, municipio:municipios!inner(codigo, nombre)"
+  "id, slug, nombre, tipo, institucion, anio_dotacion, descripcion, direccion, whatsapp, correo, foto_url, lat, lon, ubicacion_aproximada, proximamente, municipio:municipios!inner(codigo, nombre)"
 
 const ORDEN_TIPO: Record<TipoAula, number> = { centro: 0, municipal: 1, colegio: 2 }
 
@@ -86,4 +85,19 @@ export const ETIQUETA_TIPO: Record<TipoAula, string> = {
   centro: "Nodo central",
   municipal: "Aula municipal",
   colegio: "Aula de colegio",
+}
+
+export type AulaConServicios = Aula & { servicios: Pick<Servicio, "id" | "nombre">[] }
+
+/** Aulas que atienden (no las próximas) con sus servicios activos: catálogo y cotizador. */
+export async function getCatalogo(): Promise<AulaConServicios[]> {
+  const { data, error } = await client()
+    .from("aulas")
+    .select(`${AULA_COLS}, servicios(id, nombre)`)
+    .eq("proximamente", false)
+    .order("nombre")
+  if (error) throw new Error(`No se pudo leer el catálogo: ${error.message}`)
+  return (data as unknown as AulaConServicios[]).sort(
+    (a, b) => ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo] || a.nombre.localeCompare(b.nombre, "es")
+  )
 }

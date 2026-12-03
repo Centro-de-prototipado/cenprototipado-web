@@ -8,14 +8,16 @@ import {
 import { configR2, urlPublica, urlSubida } from "@/lib/r2"
 
 // Subida de archivos a Cloudflare R2. Coordinación o gestores de aula (roles de red.miembros).
+// La carpeta «cotizaciones» la usa cualquier persona con sesión (archivos del cotizador, 50 MB).
 //
 //   POST /api/archivos  { nombre, tipo, tamano, carpeta }
 //   Authorization: Bearer <token de sesión de Supabase>
 //
 // Responde { subida, url }: el navegador hace PUT del archivo a `subida` y guarda `url`.
 
-const CARPETAS = new Set(["cursos", "charlas", "aulas", "proyectos"])
+const CARPETAS = new Set(["cursos", "charlas", "aulas", "proyectos", "cotizaciones"])
 const MAX_BYTES = 1024 * 1024 * 1024
+const MAX_COTIZACION = 50 * 1024 * 1024
 
 const sinTildes = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
@@ -77,6 +79,30 @@ async function manejar(request: NextRequest) {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   })
+  const cuerpo = (await request.json().catch(() => null)) as {
+    nombre?: unknown
+    tipo?: unknown
+    tamano?: unknown
+    carpeta?: unknown
+  } | null
+  const nombre = typeof cuerpo?.nombre === "string" ? cuerpo.nombre : ""
+  const carpeta = typeof cuerpo?.carpeta === "string" ? cuerpo.carpeta : ""
+  const tamano = typeof cuerpo?.tamano === "number" ? cuerpo.tamano : 0
+  if (!nombre || !CARPETAS.has(carpeta))
+    return NextResponse.json({ error: "Datos incompletos." }, { status: 400 })
+
+  if (carpeta === "cotizaciones") {
+    const { data: usuario } = await sb.auth.getUser(token)
+    if (!usuario.user)
+      return NextResponse.json({ error: "Inicia sesión." }, { status: 401 })
+    if (tamano <= 0 || tamano > MAX_COTIZACION)
+      return NextResponse.json(
+        { error: "El archivo debe pesar menos de 50 MB." },
+        { status: 400 }
+      )
+    return NextResponse.json(firmar(cfg, carpeta, nombre))
+  }
+
   const { data: esCoordinador } = await sb.schema("red").rpc("es_coordinador")
   if (esCoordinador !== true) {
     // Gestores de aula: pueden subir los archivos de sus cursos y proyectos.
@@ -95,27 +121,23 @@ async function manejar(request: NextRequest) {
       )
   }
 
-  const cuerpo = (await request.json().catch(() => null)) as {
-    nombre?: unknown
-    tipo?: unknown
-    tamano?: unknown
-    carpeta?: unknown
-  } | null
-  const nombre = typeof cuerpo?.nombre === "string" ? cuerpo.nombre : ""
-  const carpeta = typeof cuerpo?.carpeta === "string" ? cuerpo.carpeta : ""
-  const tamano = typeof cuerpo?.tamano === "number" ? cuerpo.tamano : 0
-  if (!nombre || !CARPETAS.has(carpeta))
-    return NextResponse.json({ error: "Datos incompletos." }, { status: 400 })
   if (tamano <= 0 || tamano > MAX_BYTES)
     return NextResponse.json(
       { error: "El archivo debe pesar menos de 1 GB." },
       { status: 400 }
     )
 
+  return NextResponse.json(firmar(cfg, carpeta, nombre))
+}
+
+function firmar(
+  cfg: NonNullable<ReturnType<typeof configR2>>,
+  carpeta: string,
+  nombre: string
+) {
   const mes = new Date().toISOString().slice(0, 7)
-  const clave = `${carpeta}/${mes}/${randomUUID().slice(0, 8)}-${nombreSeguro(nombre)}`
-  return NextResponse.json({
-    subida: urlSubida(cfg, clave),
-    url: urlPublica(cfg, clave),
-  })
+  // Cotizaciones: nombre largo al azar para que el enlace no se pueda adivinar.
+  const azar = carpeta === "cotizaciones" ? randomUUID() : randomUUID().slice(0, 8)
+  const clave = `${carpeta}/${mes}/${azar}-${nombreSeguro(nombre)}`
+  return { subida: urlSubida(cfg, clave), url: urlPublica(cfg, clave) }
 }

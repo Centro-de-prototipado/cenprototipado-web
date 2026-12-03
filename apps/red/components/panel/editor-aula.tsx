@@ -5,8 +5,8 @@ import { Aviso, BotonPrincipal, Campo, mensajeError, useSupabase } from "@cen/au
 import { tipo } from "@/components/ui/tipografia"
 import type { AulaCorta } from "./use-roles"
 
-type Datos = { descripcion: string; direccion: string; gestor_nombre: string; whatsapp: string; correo: string }
-const VACIO: Datos = { descripcion: "", direccion: "", gestor_nombre: "", whatsapp: "", correo: "" }
+type Datos = { descripcion: string; direccion: string; whatsapp: string; correo: string }
+const VACIO: Datos = { descripcion: "", direccion: "", whatsapp: "", correo: "" }
 
 /** Datos públicos del aula que puede editar su gestor o la coordinación. */
 export function EditorAula({ aula }: { aula: AulaCorta }) {
@@ -21,7 +21,7 @@ export function EditorAula({ aula }: { aula: AulaCorta }) {
     let vigente = true
     red
       .from("aulas")
-      .select("descripcion, direccion, gestor_nombre, whatsapp, correo")
+      .select("descripcion, direccion, whatsapp, correo")
       .eq("id", aula.id)
       .maybeSingle()
       .then(({ data }) => {
@@ -30,7 +30,6 @@ export function EditorAula({ aula }: { aula: AulaCorta }) {
         setDatos({
           descripcion: d.descripcion ?? "",
           direccion: d.direccion ?? "",
-          gestor_nombre: d.gestor_nombre ?? "",
           whatsapp: d.whatsapp ?? "",
           correo: d.correo ?? "",
         })
@@ -62,7 +61,6 @@ export function EditorAula({ aula }: { aula: AulaCorta }) {
       .update({
         descripcion: limpio(actual.descripcion),
         direccion: limpio(actual.direccion),
-        gestor_nombre: limpio(actual.gestor_nombre),
         whatsapp: limpio(actual.whatsapp),
         correo: limpio(actual.correo)?.toLowerCase() ?? null,
       })
@@ -77,13 +75,12 @@ export function EditorAula({ aula }: { aula: AulaCorta }) {
         <h2 id="datos-titulo" className={tipo.h3}>
           Datos del aula
         </h2>
-        <p className={`mt-1 ${tipo.textoTarjeta}`}>El contacto se actualiza al momento en la página pública del aula.</p>
+        <p className={`mt-1 ${tipo.textoTarjeta}`}>El contacto es del aula (no de una persona) y se actualiza al momento en su página pública.</p>
       </div>
       {datos === null ? (
         <p className="text-sm text-muted-foreground">Cargando…</p>
       ) : (
         <form onSubmit={guardar} noValidate className="iso-panel grid gap-4 p-5 sm:grid-cols-2">
-          <Campo id="a-gestor_nombre" etiqueta="Nombre del gestor" value={actual.gestor_nombre} onChange={(e) => cambiar("gestor_nombre", e.target.value)} />
           <Campo
             id="a-whatsapp"
             etiqueta="WhatsApp del aula"
