@@ -111,11 +111,11 @@ export default async function HomePage() {
           <Antetitulo>Servicios</Antetitulo>
           <TituloAnimado id="servicios-titulo" texto="Manda a hacer tu pieza" acento="tu pieza" className={tipo.h2} />
           <p className={tipo.bajada}>
-            Impresión 3D, corte láser, CNC, electrónica y escaneo 3D en las aulas. Calcula un precio de referencia y envía tu archivo al aula más cercana.
+            Impresión 3D, corte láser, CNC, electrónica y escaneo 3D en las aulas. Envía tu solicitud al aula más cercana y te responden por correo.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/cotizar" className="inline-flex min-h-11 items-center gap-2 bg-primary px-5 font-semibold text-neutral-950">
-              <CalculatorIcon className="size-5" aria-hidden="true" /> Abrir el cotizador
+              <CalculatorIcon className="size-5" aria-hidden="true" /> Solicitar cotización
             </Link>
             <Link href="/servicios" className="inline-flex min-h-11 items-center gap-2 border px-5 font-semibold hover:bg-accent">
               Ver el catálogo <ArrowRightIcon className="size-4" aria-hidden="true" />

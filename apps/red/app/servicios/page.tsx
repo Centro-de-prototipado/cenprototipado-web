@@ -23,7 +23,7 @@ export default async function Pagina() {
             <Antetitulo pulso>Catálogo de la red</Antetitulo>
             <TituloEntrada texto="Servicios de las aulas" acento="aulas" className={tipo.h1} />
             <p className={tipo.entrada}>
-              Lo que puedes mandar a hacer en las aulas STEAM de Caldas. Calcula un precio de referencia y envía tu archivo al aula más cercana.
+              Lo que puedes mandar a hacer en las aulas STEAM de Caldas. Envía tu solicitud al aula más cercana y ella te responde con el precio.
             </p>
           </div>
         </section>

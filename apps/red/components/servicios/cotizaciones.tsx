@@ -6,14 +6,14 @@ import { DownloadIcon, MailIcon, MessageCircleIcon } from "lucide-react"
 import { Aviso, mensajeError, useSupabase } from "@cen/auth"
 import { tipo } from "@/components/ui/tipografia"
 import { enlaceWhatsapp } from "@/lib/contactos"
-import { pesos, servicioPorTipo, type TipoServicio } from "@/lib/cotizador"
+import { servicioPorTipo, type TipoServicio } from "@/lib/cotizador"
 
 export type EstadoCotizacion = "nueva" | "en_proceso" | "respondida" | "cerrada"
 
 export const ESTADOS: Record<EstadoCotizacion, { texto: string; clase: string }> = {
   nueva: { texto: "Nueva", clase: "border-blue-500/40 bg-blue-500/10" },
   en_proceso: { texto: "En proceso", clase: "border-amber-500/40 bg-amber-500/10" },
-  respondida: { texto: "Respondida", clase: "border-emerald-500/40 bg-emerald-500/10" },
+  respondida: { texto: "Respondida por correo", clase: "border-emerald-500/40 bg-emerald-500/10" },
   cerrada: { texto: "Cerrada", clase: "border-border bg-muted" },
 }
 
@@ -25,24 +25,20 @@ type Cotizacion = {
   alto_mm: number | null
   fondo_mm: number | null
   cantidad: number
-  detalles: { relleno?: number; modo?: string }
+  detalles: { volumen_cm3?: number; entidad?: string }
   archivo_url: string | null
   archivo_nombre: string | null
-  estimado_min: number | null
-  estimado_max: number | null
   mensaje: string | null
   nombre: string
   correo: string
   telefono: string | null
   estado: EstadoCotizacion
-  respuesta: string | null
-  precio_final: number | null
   created_at: string
   aula: { nombre: string; slug: string } | null
 }
 
 const COLUMNAS =
-  "id, servicio, material, ancho_mm, alto_mm, fondo_mm, cantidad, detalles, archivo_url, archivo_nombre, estimado_min, estimado_max, mensaje, nombre, correo, telefono, estado, respuesta, precio_final, created_at, aula:aulas(nombre, slug)"
+  "id, servicio, material, ancho_mm, alto_mm, fondo_mm, cantidad, detalles, archivo_url, archivo_nombre, mensaje, nombre, correo, telefono, estado, created_at, aula:aulas(nombre, slug)"
 
 const fecha = (s: string) => new Date(s).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })
 const control = "block w-full border border-input bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -54,8 +50,6 @@ function resumen(c: Cotizacion) {
     c.material,
     medidas && `${medidas} mm`,
     c.cantidad > 1 && `${c.cantidad} piezas`,
-    c.detalles.relleno && `relleno ${c.detalles.relleno} %`,
-    c.detalles.modo,
   ]
     .filter(Boolean)
     .join(" · ")
@@ -94,10 +88,10 @@ export function CotizacionesAula({ aulaId, aulaNombre }: { aulaId: string; aulaN
     }
   }, [leer])
 
-  async function guardar(id: string, cambios: { estado: EstadoCotizacion; respuesta: string | null; precio_final: number | null }) {
-    const { error } = await red.from("cotizaciones").update(cambios).eq("id", id)
-    setAviso(error ? { tipo: "error", texto: mensajeError(error) } : { tipo: "exito", texto: "Cotización actualizada." })
-    if (!error) setLista((l) => l?.map((c) => (c.id === id ? { ...c, ...cambios } : c)) ?? null)
+  async function cambiarEstado(id: string, estado: EstadoCotizacion) {
+    const { error } = await red.from("cotizaciones").update({ estado }).eq("id", id)
+    setAviso(error ? { tipo: "error", texto: mensajeError(error) } : null)
+    if (!error) setLista((l) => l?.map((c) => (c.id === id ? { ...c, estado } : c)) ?? null)
   }
 
   const nuevas = lista?.filter((c) => c.estado === "nueva").length ?? 0
@@ -108,7 +102,7 @@ export function CotizacionesAula({ aulaId, aulaNombre }: { aulaId: string; aulaN
           Cotizaciones recibidas {nuevas > 0 && <span className="ml-1 bg-primary px-2 py-0.5 text-xs text-neutral-950">{nuevas} nuevas</span>}
         </h2>
         <p className={`mt-1 ${tipo.textoTarjeta}`}>
-          Solicitudes enviadas desde el cotizador de la Red.
+          Solicitudes enviadas desde la Red. Respóndelas por correo con el precio o la propuesta de convenio.
           {contactos !== null && ` La página del aula ha recibido ${contactos} ${contactos === 1 ? "contacto" : "contactos"} por WhatsApp o correo.`}
         </p>
       </div>
@@ -120,7 +114,7 @@ export function CotizacionesAula({ aulaId, aulaNombre }: { aulaId: string; aulaN
       ) : (
         <ul className="flex flex-col gap-3">
           {lista.map((c) => (
-            <ItemAula key={c.id} c={c} aulaNombre={aulaNombre} onGuardar={guardar} />
+            <ItemAula key={c.id} c={c} aulaNombre={aulaNombre} onEstado={cambiarEstado} />
           ))}
         </ul>
       )}
@@ -131,17 +125,23 @@ export function CotizacionesAula({ aulaId, aulaNombre }: { aulaId: string; aulaN
 function ItemAula({
   c,
   aulaNombre,
-  onGuardar,
+  onEstado,
 }: {
   c: Cotizacion
   aulaNombre: string
-  onGuardar: (id: string, cambios: { estado: EstadoCotizacion; respuesta: string | null; precio_final: number | null }) => Promise<void>
+  onEstado: (id: string, estado: EstadoCotizacion) => Promise<void>
 }) {
-  const [estado, setEstado] = useState(c.estado)
-  const [respuesta, setRespuesta] = useState(c.respuesta ?? "")
-  const [precio, setPrecio] = useState(c.precio_final?.toString() ?? "")
   const [guardando, setGuardando] = useState(false)
-  const wa = enlaceWhatsapp(c.telefono, `Hola ${c.nombre}, te escribimos del ${aulaNombre} por tu cotización de ${servicioPorTipo(c.servicio).nombre}.`)
+  const servicio = servicioPorTipo(c.servicio).nombre
+  const wa = enlaceWhatsapp(c.telefono, `Hola ${c.nombre}, te escribimos del ${aulaNombre} por tu solicitud de cotización de ${servicio}.`)
+  const asunto = `Cotización de ${servicio} · ${aulaNombre}`
+  const cuerpo = `Hola ${c.nombre},\n\nGracias por tu solicitud de ${servicio} a través de la Red STEAM de Caldas.\n\n`
+
+  async function cambiar(estado: EstadoCotizacion) {
+    setGuardando(true)
+    await onEstado(c.id, estado)
+    setGuardando(false)
+  }
 
   return (
     <li className="iso-panel">
@@ -153,11 +153,7 @@ function ItemAula({
           <span className="ml-auto text-xs text-muted-foreground">{fecha(c.created_at)}</span>
         </summary>
         <div className="flex flex-col gap-4 border-t px-5 py-4">
-          {c.estimado_min != null && c.estimado_max != null && (
-            <p className="m-0 text-sm">
-              Estimado del cotizador: <strong>{pesos(c.estimado_min)} – {pesos(c.estimado_max)}</strong>
-            </p>
-          )}
+          {c.detalles.entidad && <p className="m-0 text-sm">Entidad: {c.detalles.entidad}</p>}
           {c.mensaje && <p className="m-0 border-l-2 pl-3 text-sm whitespace-pre-line">{c.mensaje}</p>}
           <div className="flex flex-wrap gap-2">
             {c.archivo_url && (
@@ -165,8 +161,12 @@ function ItemAula({
                 <DownloadIcon className="size-4" aria-hidden="true" /> {c.archivo_nombre ?? "Descargar archivo"}
               </a>
             )}
-            <a href={`mailto:${c.correo}`} className="inline-flex min-h-10 items-center gap-1.5 border px-3 text-xs font-semibold hover:bg-accent">
-              <MailIcon className="size-4" aria-hidden="true" /> {c.correo}
+            <a
+              href={`mailto:${c.correo}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`}
+              onClick={() => c.estado === "nueva" && cambiar("respondida")}
+              className="inline-flex min-h-10 items-center gap-1.5 border border-primary bg-primary px-3 text-xs font-semibold text-neutral-950"
+            >
+              <MailIcon className="size-4" aria-hidden="true" /> Responder por correo ({c.correo})
             </a>
             {wa && (
               <a href={wa} className="inline-flex min-h-10 items-center gap-1.5 bg-[#25d366] px-3 text-xs font-semibold text-neutral-950">
@@ -174,21 +174,19 @@ function ItemAula({
               </a>
             )}
           </div>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault()
-              setGuardando(true)
-              const valor = Number(precio.replace(/\D/g, ""))
-              await onGuardar(c.id, { estado, respuesta: respuesta.trim() || null, precio_final: valor > 0 ? valor : null })
-              setGuardando(false)
-            }}
-            className="grid gap-3 sm:grid-cols-[12rem_12rem_1fr]"
-          >
+          <p className="m-0 text-xs text-muted-foreground">Responde con el precio, o con la propuesta de convenio si aplica.</p>
+          <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1.5">
               <label htmlFor={`e-${c.id}`} className="block text-sm font-semibold">
                 Estado
               </label>
-              <select id={`e-${c.id}`} value={estado} onChange={(e) => setEstado(e.target.value as EstadoCotizacion)} className={`${control} min-h-11`}>
+              <select
+                id={`e-${c.id}`}
+                value={c.estado}
+                disabled={guardando}
+                onChange={(e) => cambiar(e.target.value as EstadoCotizacion)}
+                className={`${control} min-h-11 w-56`}
+              >
                 {Object.entries(ESTADOS).map(([v, { texto }]) => (
                   <option key={v} value={v}>
                     {texto}
@@ -196,22 +194,7 @@ function ItemAula({
                 ))}
               </select>
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor={`p-${c.id}`} className="block text-sm font-semibold">
-                Precio final (COP)
-              </label>
-              <input id={`p-${c.id}`} inputMode="numeric" value={precio} onChange={(e) => setPrecio(e.target.value)} className={`${control} min-h-11`} />
-            </div>
-            <div className="space-y-1.5 sm:col-span-3">
-              <label htmlFor={`r-${c.id}`} className="block text-sm font-semibold">
-                Respuesta para la persona
-              </label>
-              <textarea id={`r-${c.id}`} rows={2} maxLength={2000} value={respuesta} onChange={(e) => setRespuesta(e.target.value)} className={`${control} py-2`} />
-            </div>
-            <button type="submit" disabled={guardando} className="inline-flex min-h-10 w-fit items-center border border-primary bg-primary px-4 text-sm font-semibold text-neutral-950 disabled:opacity-50">
-              {guardando ? "Guardando…" : "Guardar"}
-            </button>
-          </form>
+          </div>
         </div>
       </details>
     </li>
@@ -258,8 +241,7 @@ export function MisCotizaciones({ userId }: { userId: string }) {
               <span className="text-xs text-muted-foreground">{fecha(c.created_at)}</span>
             </div>
             <p className="m-0 mt-1 text-muted-foreground">{resumen(c)}</p>
-            {c.precio_final != null && <p className="m-0 mt-1 font-semibold">Precio del aula: {pesos(c.precio_final)}</p>}
-            {c.respuesta && <p className="m-0 mt-1 border-l-2 pl-2 whitespace-pre-line">{c.respuesta}</p>}
+            <p className="m-0 mt-1 text-xs text-muted-foreground">El aula te responde al correo {c.correo}.</p>
           </li>
         ))}
       </ul>

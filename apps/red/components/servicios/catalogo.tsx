@@ -33,11 +33,11 @@ export function CatalogoServicios({ aulas }: { aulas: AulaCotizable[] }) {
               {s.materiales.length > 0 && (
                 <p className="mt-3 text-xs">
                   <span className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Materiales · </span>
-                  {s.materiales.map((m) => m.nombre).join(", ")}
+                  {s.materiales.filter((m) => m.id !== "nose").map((m) => m.nombre).join(", ")}
                 </p>
               )}
               <Link href={`/cotizar?servicio=${s.tipo}`} className="text-link mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold">
-                <CalculatorIcon className="size-4" aria-hidden="true" /> {s.calcula ? "Calcular precio" : "Pedir cotización"}
+                <CalculatorIcon className="size-4" aria-hidden="true" /> Pedir cotización
               </Link>
             </li>
           )

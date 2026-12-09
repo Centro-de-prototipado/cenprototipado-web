@@ -1,19 +1,11 @@
-// Cotizador de la Red: tipos de servicio, materiales y cálculo del precio estimado.
+// Solicitudes de cotización de la Red: tipos de servicio, materiales y lectura de STL.
 //
-// Las tarifas son VALORES DE REFERENCIA (pesos colombianos) para orientar a quien cotiza.
-// El precio final siempre lo confirma el aula. Para ajustarlas, cambia los números aquí.
+// El cotizador NO calcula precios: la solicitud llega al aula (o al Centro) y el aula
+// responde por correo con el precio, o con la propuesta de convenio si aplica.
 
 export type TipoServicio = "impresion3d" | "laser" | "cnc" | "electronica" | "escaneo"
 
-export type Material = {
-  id: string
-  nombre: string
-  /** Impresión 3D: pesos por gramo. Láser y CNC: pesos por cm² de lámina. */
-  precio: number
-  /** Solo impresión 3D: densidad en g/cm³. */
-  densidad?: number
-  nota?: string
-}
+export type Material = { id: string; nombre: string; nota?: string }
 
 export type ServicioCotizable = {
   tipo: TipoServicio
@@ -24,10 +16,8 @@ export type ServicioCotizable = {
   /** Extensiones de archivo aceptadas. */
   archivos: string
   materiales: Material[]
-  /** Pesos por hora de máquina. */
-  horaMaquina: number
-  /** false: no hay cálculo automático, el aula cotiza a partir de la descripción. */
-  calcula: boolean
+  /** true: se piden medidas de la pieza (ancho, alto y, en 3D, fondo). */
+  medidas: boolean
 }
 
 export const SERVICIOS_COTIZABLES: ServicioCotizable[] = [
@@ -35,15 +25,15 @@ export const SERVICIOS_COTIZABLES: ServicioCotizable[] = [
     tipo: "impresion3d",
     nombre: "Impresión 3D",
     clave: /impresi[oó]n 3d/i,
-    descripcion: "Piezas en plástico a partir de un modelo 3D. Sube el archivo STL y calculamos el tamaño y el peso.",
+    descripcion: "Piezas en plástico a partir de un modelo 3D. Si subes un STL, leemos sus medidas.",
     archivos: ".stl,.obj,.3mf",
     materiales: [
-      { id: "pla", nombre: "PLA", precio: 150, densidad: 1.24, nota: "El más común. Rígido, para prototipos y maquetas." },
-      { id: "petg", nombre: "PETG", precio: 190, densidad: 1.27, nota: "Más resistente al golpe y al calor." },
-      { id: "tpu", nombre: "TPU flexible", precio: 300, densidad: 1.21, nota: "Flexible, tipo caucho. Consulta si el aula lo tiene." },
+      { id: "pla", nombre: "PLA", nota: "El más común. Rígido, para prototipos y maquetas." },
+      { id: "petg", nombre: "PETG", nota: "Más resistente al golpe y al calor." },
+      { id: "tpu", nombre: "TPU flexible", nota: "Flexible, tipo caucho. Consulta si el aula lo tiene." },
+      { id: "nose", nombre: "No sé, que el aula me recomiende" },
     ],
-    horaMaquina: 2500,
-    calcula: true,
+    medidas: true,
   },
   {
     tipo: "laser",
@@ -52,13 +42,13 @@ export const SERVICIOS_COTIZABLES: ServicioCotizable[] = [
     descripcion: "Corte o grabado sobre láminas delgadas. Sube el dibujo en SVG, DXF o PDF.",
     archivos: ".svg,.dxf,.pdf,.ai,.png,.jpg",
     materiales: [
-      { id: "mdf3", nombre: "MDF 3 mm", precio: 3, nota: "Corte y grabado." },
-      { id: "carton", nombre: "Cartón paja o cartulina", precio: 1, nota: "Corte y grabado." },
-      { id: "balso", nombre: "Madera balso", precio: 6, nota: "Corte y grabado." },
-      { id: "cuero", nombre: "Cuero, tela o madera (traes el material)", precio: 0, nota: "Solo grabado." },
+      { id: "mdf3", nombre: "MDF 3 mm" },
+      { id: "carton", nombre: "Cartón paja o cartulina" },
+      { id: "balso", nombre: "Madera balso" },
+      { id: "propio", nombre: "Material propio (cuero, tela, madera…)", nota: "Algunos materiales solo se pueden grabar." },
+      { id: "nose", nombre: "No sé, que el aula me recomiende" },
     ],
-    horaMaquina: 20000,
-    calcula: true,
+    medidas: true,
   },
   {
     tipo: "cnc",
@@ -67,13 +57,13 @@ export const SERVICIOS_COTIZABLES: ServicioCotizable[] = [
     descripcion: "Fresado de piezas planas y placas de circuito. Sube el diseño en DXF, SVG, Gerber o PDF.",
     archivos: ".dxf,.svg,.pdf,.zip,.gbr,.nc,.gcode",
     materiales: [
-      { id: "pcb", nombre: "Baquelita para circuito (una cara)", precio: 20 },
-      { id: "mdf", nombre: "MDF 3 a 6 mm", precio: 4 },
-      { id: "acrilico", nombre: "Acrílico 3 mm", precio: 12 },
-      { id: "propio", nombre: "Material propio", precio: 0 },
+      { id: "pcb", nombre: "Baquelita para circuito" },
+      { id: "mdf", nombre: "MDF 3 a 6 mm" },
+      { id: "acrilico", nombre: "Acrílico 3 mm" },
+      { id: "propio", nombre: "Material propio" },
+      { id: "nose", nombre: "No sé, que el aula me recomiende" },
     ],
-    horaMaquina: 15000,
-    calcula: true,
+    medidas: true,
   },
   {
     tipo: "electronica",
@@ -82,8 +72,7 @@ export const SERVICIOS_COTIZABLES: ServicioCotizable[] = [
     descripcion: "Montaje y soldadura de circuitos, asesoría con Arduino y sensores. Cuéntale al aula qué necesitas.",
     archivos: ".pdf,.png,.jpg,.zip,.fzz,.ino",
     materiales: [],
-    horaMaquina: 0,
-    calcula: false,
+    medidas: false,
   },
   {
     tipo: "escaneo",
@@ -92,8 +81,7 @@ export const SERVICIOS_COTIZABLES: ServicioCotizable[] = [
     descripcion: "Digitalización de objetos para obtener un modelo 3D. Describe el objeto y su tamaño.",
     archivos: ".png,.jpg,.pdf",
     materiales: [],
-    horaMaquina: 0,
-    calcula: false,
+    medidas: false,
   },
 ]
 
@@ -112,88 +100,6 @@ export const AREA_MAXIMA: Record<TipoServicio, { x: number; y: number; z?: numbe
   electronica: null,
   escaneo: null,
 }
-
-export type Entrada = {
-  servicio: TipoServicio
-  material: string
-  /** mm */
-  ancho: number
-  alto: number
-  fondo: number
-  cantidad: number
-  /** Impresión 3D: relleno 10–100 (%). */
-  relleno: number
-  /** Láser y CNC. */
-  modo: "corte" | "grabado"
-  /** Impresión 3D: volumen real del modelo en cm³ si se leyó del STL. */
-  volumenCm3: number | null
-}
-
-export type Estimado = {
-  min: number
-  max: number
-  horas: number
-  detalle: string[]
-  avisos: string[]
-}
-
-const redondear = (n: number) => Math.max(1000, Math.round(n / 500) * 500)
-
-export function estimar(e: Entrada): Estimado | null {
-  const s = servicioPorTipo(e.servicio)
-  if (!s.calcula) return null
-  const mat = s.materiales.find((m) => m.id === e.material) ?? s.materiales[0]
-  const cant = Math.max(1, Math.floor(e.cantidad) || 1)
-  const avisos: string[] = []
-  const max = AREA_MAXIMA[e.servicio]
-  if (max && (e.ancho > max.x || e.alto > max.y) && (e.alto > max.x || e.ancho > max.y))
-    avisos.push(`La pieza supera el área de trabajo de la máquina (${max.x} × ${max.y} mm). Habría que dividirla en partes.`)
-  if (max?.z && e.fondo > max.z) avisos.push(`La altura supera los ${max.z} mm que imprime la máquina.`)
-
-  if (e.servicio === "impresion3d") {
-    if (!e.ancho || !e.alto || !e.fondo) return null
-    // Sin STL: suponemos que la pieza ocupa cerca de un tercio de su caja.
-    const volumen = e.volumenCm3 ?? ((e.ancho * e.alto * e.fondo) / 1000) * 0.33
-    const relleno = Math.min(100, Math.max(10, e.relleno)) / 100
-    // Paredes y capas sólidas (~35 %) más el relleno interior.
-    const gramos = volumen * (mat.densidad ?? 1.24) * (0.35 + 0.65 * relleno)
-    const horas = Math.max(0.5, gramos / 11) // ~11 g por hora en una Ender 3
-    const unidad = gramos * mat.precio + horas * s.horaMaquina
-    return {
-      min: redondear(unidad * cant * 0.85),
-      max: redondear(unidad * cant * 1.25),
-      horas: Math.round(horas * cant * 10) / 10,
-      detalle: [
-        `${Math.round(gramos)} g de ${mat.nombre} por pieza`,
-        `${horas.toFixed(1)} h de impresión por pieza`,
-        e.volumenCm3 ? `Volumen leído del archivo: ${e.volumenCm3.toFixed(1)} cm³` : "Volumen aproximado (sin archivo STL)",
-      ],
-      avisos,
-    }
-  }
-
-  // Láser y CNC: por área de lámina y tiempo de máquina.
-  if (!e.ancho || !e.alto) return null
-  const areaCm2 = (e.ancho * e.alto) / 100
-  const cmPorMin = e.servicio === "laser" ? (e.modo === "grabado" ? 6 : 15) : 4
-  const minutos = Math.max(5, areaCm2 / cmPorMin)
-  const horas = minutos / 60
-  const unidad = areaCm2 * mat.precio + horas * s.horaMaquina
-  if (e.servicio === "laser" && mat.id === "cuero" && e.modo === "corte")
-    avisos.push("Ese material solo se puede grabar con el láser de las aulas.")
-  return {
-    min: redondear(unidad * cant * 0.8),
-    max: redondear(unidad * cant * 1.3),
-    horas: Math.round(horas * cant * 10) / 10,
-    detalle: [
-      `${Math.round(areaCm2)} cm² de ${mat.nombre} por pieza`,
-      `${Math.round(minutos)} min de máquina por pieza`,
-    ],
-    avisos,
-  }
-}
-
-export const pesos = (n: number) => `$${Math.round(n).toLocaleString("es-CO")}`
 
 export type MedidasStl = { ancho: number; alto: number; fondo: number; volumenCm3: number }
 
@@ -239,12 +145,24 @@ export type AulaCotizable = {
   nombre: string
   municipio: string
   whatsapp: string | null
+  correo: string | null
   servicios: TipoServicio[]
 }
 
-/** Convierte las aulas del catálogo al formato del cotizador. */
+const TODOS: TipoServicio[] = SERVICIOS_COTIZABLES.map((s) => s.tipo)
+
+/** Aulas a las que se puede pedir una cotización. El Centro recibe solicitudes de todo. */
 export function aulasCotizables(
-  aulas: { id: string; slug: string; nombre: string; whatsapp: string | null; municipio: { nombre: string }; servicios: { nombre: string }[] }[]
+  aulas: {
+    id: string
+    slug: string
+    nombre: string
+    tipo: string
+    whatsapp: string | null
+    correo: string | null
+    municipio: { nombre: string }
+    servicios: { nombre: string }[]
+  }[]
 ): AulaCotizable[] {
   return aulas
     .map((a) => ({
@@ -253,7 +171,11 @@ export function aulasCotizables(
       nombre: a.nombre,
       municipio: a.municipio.nombre,
       whatsapp: a.whatsapp,
-      servicios: [...new Set(a.servicios.map((s) => tipoDeServicio(s.nombre)).filter((t): t is TipoServicio => t !== null))],
+      correo: a.correo,
+      servicios:
+        a.tipo === "centro"
+          ? TODOS
+          : [...new Set(a.servicios.map((s) => tipoDeServicio(s.nombre)).filter((t): t is TipoServicio => t !== null))],
     }))
     .filter((a) => a.servicios.length > 0)
 }

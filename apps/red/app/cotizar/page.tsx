@@ -9,8 +9,8 @@ import { aulasCotizables } from "@/lib/cotizador"
 import { getCatalogo } from "@/lib/red-data"
 
 export const metadata: Metadata = {
-  title: "Cotizador",
-  description: "Calcula el precio de referencia de una impresión 3D, un corte láser o un fresado CNC y envía tu archivo a un aula de la Red STEAM.",
+  title: "Solicitar cotización",
+  description: "Pide una cotización de impresión 3D, corte láser, CNC, electrónica o escaneo 3D a un aula de la Red STEAM o al Centro de Prototipado.",
 }
 
 export default async function Pagina() {
@@ -21,10 +21,10 @@ export default async function Pagina() {
       <main id="contenido" className="relative mx-auto w-full max-w-6xl border-x bg-background/60">
         <section className={`border-b ${tipo.seccion}`}>
           <div className="flex flex-col gap-5">
-            <Antetitulo pulso>Cotizador</Antetitulo>
-            <TituloEntrada texto="¿Cuánto cuesta tu pieza?" acento="tu pieza" className={tipo.h1} />
+            <Antetitulo pulso>Solicitar cotización</Antetitulo>
+            <TituloEntrada texto="Cuéntanos qué quieres hacer" acento="qué quieres hacer" className={tipo.h1} />
             <p className={tipo.entrada}>
-              Sube tu archivo, elige el material y el tamaño, y mira un precio de referencia. Si te sirve, envíalo al aula que lo hará.
+              Describe el trabajo, sube tu archivo y elige el aula. Ella te responde por correo con el precio o una propuesta de convenio.
             </p>
           </div>
         </section>

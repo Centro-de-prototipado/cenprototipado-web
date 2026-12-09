@@ -109,7 +109,7 @@ export default async function AulaPage({ params }: Props) {
           <Antetitulo>Qué ofrece</Antetitulo>
           <TituloAnimado id="servicios-titulo" texto="Servicios" className={tipo.h2} />
           <p className={tipo.bajada}>
-            Lo que el aula puede ofrecer con su dotación. Con el cotizador ves un precio de referencia; el precio final lo confirma el aula.
+            Lo que el aula puede ofrecer con su dotación. Para un trabajo, envía una solicitud de cotización y el aula te responde con el precio.
           </p>
           {aula.servicios.length ? (
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -147,7 +147,7 @@ export default async function AulaPage({ params }: Props) {
               href={`/cotizar?aula=${aula.slug}`}
               className="mt-6 inline-flex min-h-11 items-center gap-2 bg-primary px-5 font-semibold text-neutral-950"
             >
-              <CalculatorIcon className="size-5" aria-hidden="true" /> Cotizar un trabajo en esta aula
+              <CalculatorIcon className="size-5" aria-hidden="true" /> Solicitar cotización a esta aula
             </Link>
           )}
         </section>
