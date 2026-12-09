@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRightIcon, BadgeCheckIcon, CalculatorIcon, MegaphoneIcon, SchoolIcon } from "lucide-react"
+import { ArrowRightIcon, CalculatorIcon, ChartColumnIcon, MegaphoneIcon, SchoolIcon } from "lucide-react"
 import { RedMap } from "@/components/red-map"
 import { ProyectosDestacados } from "@/components/proyectos/proyectos-publicos"
 import { SiteFooter } from "@/components/site-footer"
@@ -10,9 +10,9 @@ import { Antetitulo, tipo } from "@/components/ui/tipografia"
 import { ETIQUETA_TIPO, getAulas, type Aula } from "@/lib/red-data"
 
 const modulos = [
-  { icon: BadgeCheckIcon, titulo: "Capacitaciones y certificados", texto: "Certificados PDF de horas de formación, verificables con código o QR." },
-  { icon: MegaphoneIcon, titulo: "Convocatorias", texto: "Buscador de oportunidades de financiación para aulas, colegios y municipios." },
-  { icon: SchoolIcon, titulo: "Montar un aula", texto: "Solicitud de reunión para que un municipio o colegio se sume a la red." },
+  { icon: MegaphoneIcon, titulo: "Convocatorias", texto: "Oportunidades de financiación para aulas, colegios y municipios.", href: "/convocatorias" },
+  { icon: SchoolIcon, titulo: "Crear un aula", texto: "Pide una reunión para que tu municipio o colegio se sume a la red.", href: "/crear-aula" },
+  { icon: ChartColumnIcon, titulo: "Impacto", texto: "Personas formadas, horas certificadas, proyectos y servicios de la red.", href: "/impacto" },
 ]
 
 function AulaItem({ aula }: { aula: Aula }) {
@@ -126,16 +126,20 @@ export default async function HomePage() {
         <ProyectosDestacados />
 
         <section aria-labelledby="modulos-titulo" className={tipo.seccion}>
-          <Antetitulo>Próximas etapas</Antetitulo>
-          <TituloAnimado id="modulos-titulo" texto="Lo que viene" acento="viene" className={tipo.h2} />
-          <p className={tipo.bajada}>Módulos en construcción durante las próximas etapas del proyecto.</p>
+          <Antetitulo>Más de la red</Antetitulo>
+          <TituloAnimado id="modulos-titulo" texto="Crece con la red" acento="red" className={tipo.h2} />
+          <p className={tipo.bajada}>Financiación, nuevas aulas y los resultados de todas.</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-3">
-            {modulos.map(({ icon: Icon, titulo, texto }) => (
-              <li key={titulo} className="iso-panel p-5">
-                <Icon className="size-5 text-link" aria-hidden="true" />
-                <p className={`mt-3 ${tipo.etiqueta}`}>En construcción</p>
-                <p className={`mt-1.5 ${tipo.h3}`}>{titulo}</p>
-                <p className={`mt-1.5 ${tipo.textoTarjeta}`}>{texto}</p>
+            {modulos.map(({ icon: Icon, titulo, texto, href }) => (
+              <li key={titulo}>
+                <Link href={href} className="iso-panel group flex h-full flex-col p-5">
+                  <Icon className="size-5 text-link" aria-hidden="true" />
+                  <span className={`mt-3 ${tipo.h3}`}>{titulo}</span>
+                  <span className={`mt-1.5 ${tipo.textoTarjeta}`}>{texto}</span>
+                  <span className="text-link mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold">
+                    Entrar <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>

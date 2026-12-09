@@ -7,6 +7,7 @@ import { useSupabase } from "@cen/auth"
 import { tipo } from "@/components/ui/tipografia"
 import { GestionProyectos } from "@/components/proyectos/gestion-proyectos"
 import { CotizacionesAula } from "@/components/servicios/cotizaciones"
+import { ImpactoMensual, IngresosAula } from "@/components/impacto/panel-impacto"
 import { EditorAula } from "./editor-aula"
 import { Cargando, SinAcceso } from "./marco-panel"
 import { useRoles, type AulaCorta } from "./use-roles"
@@ -111,6 +112,14 @@ function Inventario({ aulas }: { aulas: AulaCorta[] }) {
       </div>
 
       <CotizacionesAula key={`cot-${aula.id}`} aulaId={aula.id} aulaNombre={aula.nombre} />
+
+      <div className="border-t pt-8">
+        <ImpactoMensual key={`imp-${aula.id}`} aulaId={aula.id} titulo="Actividad del aula · últimos 12 meses" />
+      </div>
+
+      <div className="border-t pt-8">
+        <IngresosAula key={`ing-${aula.id}`} aulaId={aula.id} />
+      </div>
 
       <div className="border-t pt-8">
         <EditorAula key={`datos-${aula.id}`} aula={aula} />

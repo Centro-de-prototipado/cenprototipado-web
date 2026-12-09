@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowUpRightIcon, FolderKanbanIcon, MapIcon, SchoolIcon, WrenchIcon } from "lucide-react"
+import { ArrowUpRightIcon, FolderKanbanIcon, MapIcon, MegaphoneIcon, SchoolIcon, WrenchIcon } from "lucide-react"
 import { MenuCuentaRed } from "@/components/menu-cuenta-red"
 import { CENTRO_URL } from "@/lib/site-config"
 import { cn } from "@/lib/utils"
@@ -57,6 +57,10 @@ export function SiteHeader() {
               <Link href="/proyectos" className={enlace}>
                 <FolderKanbanIcon className="size-4" aria-hidden="true" />
                 Proyectos
+              </Link>
+              <Link href="/convocatorias" className={enlace}>
+                <MegaphoneIcon className="size-4" aria-hidden="true" />
+                Convocatorias
               </Link>
               <a href={CENTRO_URL} className={cn(enlace, "bg-muted/60")}>
                 Centro de Prototipado

@@ -3,6 +3,9 @@ import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { EncabezadoPanel } from "@/components/panel/marco-panel"
 import { PanelCoordinacion } from "@/components/panel/panel-coordinacion"
+import { GestionConvocatorias } from "@/components/convocatorias/gestion-convocatorias"
+import { ImpactoMensual } from "@/components/impacto/panel-impacto"
+import { SolicitudesAula } from "@/components/montaje/solicitudes-aula"
 import { RevisionProyectos } from "@/components/proyectos/revision-proyectos"
 import { tipo } from "@/components/ui/tipografia"
 
@@ -17,11 +20,20 @@ export default function Pagina() {
           <EncabezadoPanel
             antetitulo="Privado · Coordinación"
             titulo="Coordinación de la red"
-            descripcion="Revisa los proyectos que envían las aulas, elige los destacados y asigna los roles de la red."
+            descripcion="Solicitudes de nuevas aulas, actividad de la red, proyectos, convocatorias y roles."
           />
         </section>
         <section className={`border-b ${tipo.seccion}`}>
+          <SolicitudesAula />
+        </section>
+        <section className={`border-b ${tipo.seccion}`}>
+          <ImpactoMensual titulo="Actividad de la red · últimos 12 meses" />
+        </section>
+        <section className={`border-b ${tipo.seccion}`}>
           <RevisionProyectos />
+        </section>
+        <section className={`border-b ${tipo.seccion}`}>
+          <GestionConvocatorias />
         </section>
         <section className={tipo.seccion}>
           <PanelCoordinacion />
