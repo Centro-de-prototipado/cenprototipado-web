@@ -142,7 +142,7 @@ export function GestionConvocatorias() {
         <div>
           <h2 className={tipo.h3}>Banco de convocatorias</h2>
           <p className={`mt-1 ${tipo.textoTarjeta}`}>
-            Las de Minciencias se recogen solas cada día. Las demás se publican aquí, con el enlace a la página oficial.
+            Las de Minciencias, iNNpulsa y Fondo Emprender se recogen solas cada día. Las demás se publican aquí, con el enlace a la página oficial.
           </p>
           {recolector.map((r) => (
             <p key={r.fuente} className="m-0 mt-1 text-xs text-muted-foreground">

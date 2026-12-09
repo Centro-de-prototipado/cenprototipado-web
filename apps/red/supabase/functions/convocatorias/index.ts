@@ -1,4 +1,5 @@
 // Recolector del banco de convocatorias de la Red STEAM (función de Supabase, Deno).
+// Fuentes: Minciencias, iNNpulsa y Fondo Emprender.
 //
 // Lee las páginas fuente, se queda con las convocatorias abiertas y las guarda en
 // red.convocatorias (upsert por URL). La coordinación puede ocultarlas o editarlas.
@@ -133,7 +134,79 @@ async function minciencias(): Promise<Convocatoria[]> {
   return salida
 }
 
-const FUENTES: Record<string, () => Promise<Convocatoria[]>> = { minciencias }
+const decodificar = (s: string) =>
+  limpiar(s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&#8211;/g, "–"))
+
+/** iNNpulsa: publicaciones de la categoría «Convocatorias abiertas» de los últimos 4 meses (API de WordPress). */
+async function innpulsa(): Promise<Convocatoria[]> {
+  const desde = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 19)
+  const r = await fetch(
+    `https://www.innpulsacolombia.com/wp-json/wp/v2/posts?categories=162&per_page=20&after=${desde}&_fields=link,title,excerpt,date`,
+    { headers: { "User-Agent": "RedSTEAMCaldas/1.0 (banco de convocatorias)" } }
+  )
+  if (!r.ok) throw new Error(`iNNpulsa respondió ${r.status}`)
+  const posts = (await r.json()) as { link: string; date: string; title: { rendered: string }; excerpt?: { rendered: string } }[]
+  return posts.map((p) => {
+    const titulo = decodificar(p.title.rendered).slice(0, 300)
+    const descripcion = p.excerpt ? decodificar(p.excerpt.rendered).slice(0, 3000) || null : null
+    const texto = `${titulo} ${descripcion ?? ""}`
+    return {
+      titulo,
+      entidad: "iNNpulsa Colombia",
+      descripcion,
+      url: p.link,
+      apertura: p.date.slice(0, 10),
+      cierre: null,
+      monto_texto: null,
+      fuente: "innpulsa",
+      dirigido_a: [...new Set(["privada", ...etiquetas(texto, DIRIGIDO)])],
+      areas: [...new Set(["emprendimiento", ...etiquetas(texto, AREAS)])],
+    }
+  })
+}
+
+/** Fondo Emprender (SENA): convocatorias vigentes del año en curso que no dicen «cerrada». */
+async function fondoEmprender(): Promise<Convocatoria[]> {
+  const base = "https://www.fondoemprender.com/SitePages/"
+  const html = await leer(`${base}FondoEmprenderConvocatoriasVigentes.aspx`)
+  const anio = new Date().getFullYear()
+  const vistas = new Set<string>()
+  const salida: Convocatoria[] = []
+  for (const m of html.matchAll(/<a[^>]+href="([^"]*FondoEmprenderConv\d+?(\d{4})\.aspx)"[^>]*>([\s\S]{0,400}?)<\/a>/g)) {
+    const url = m[1].startsWith("http") ? m[1] : `${base}${m[1]}`
+    const titulo = decodificar(m[3]).slice(0, 300)
+    if (Number(m[2]) < anio || vistas.has(url) || titulo.length < 10 || /cerrad/i.test(titulo)) continue
+    vistas.add(url)
+    // La página de cada convocatoria trae «Recursos Asignados», «Apertura» y «Cierre».
+    let apertura: string | null = null
+    let cierre: string | null = null
+    let monto: string | null = null
+    try {
+      const detalle = limpiar(await leer(url))
+      apertura = fechaEs(detalle.match(/Apertura:?\s*([^A-Z]{6,40}\d{4})/)?.[1])
+      cierre = fechaEs(detalle.match(/Cierre:?\s*([^A-Z]{6,40}\d{4})/)?.[1])
+      monto = detalle.match(/Recursos Asignados\s*(\$[\d.]+)/i)?.[1] ?? null
+    } catch {
+      // Sin detalle: se guarda con lo del listado.
+    }
+    if (cierre && cierre < new Date().toISOString().slice(0, 10)) continue
+    salida.push({
+      titulo,
+      entidad: "Fondo Emprender (SENA)",
+      descripcion: "Capital semilla para emprendimientos. Revisa en la página oficial a quién va dirigida.",
+      url,
+      apertura,
+      cierre,
+      monto_texto: monto ? `${monto} en total` : null,
+      fuente: "fondo_emprender",
+      dirigido_a: [...new Set(["persona", "privada", ...etiquetas(titulo, DIRIGIDO)])],
+      areas: [...new Set(["emprendimiento", ...etiquetas(titulo, AREAS)])],
+    })
+  }
+  return salida
+}
+
+const FUENTES: Record<string, () => Promise<Convocatoria[]>> = { minciencias, innpulsa, fondo_emprender: fondoEmprender }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS })
