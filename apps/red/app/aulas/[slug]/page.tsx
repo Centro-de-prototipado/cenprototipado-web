@@ -5,6 +5,7 @@ import { ArrowLeftIcon, CalculatorIcon, CalendarIcon, WrenchIcon } from "lucide-
 import { ContactoAula } from "@/components/contacto-aula"
 import { MunicipioMapa } from "@/components/municipio-mapa"
 import { ProyectosAula } from "@/components/proyectos/proyectos-publicos"
+import { Recorrido360 } from "@/components/recorrido-360"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { Contador, TituloAnimado, TituloEntrada } from "@/components/ui/animaciones"
@@ -103,6 +104,8 @@ export default async function AulaPage({ params }: Props) {
             />
           </aside>
         </section>
+
+        <Recorrido360 slug={aula.slug} nombre={aula.nombre} />
 
         {/* Servicios */}
         <section aria-labelledby="servicios-titulo" className={`border-b ${tipo.seccion}`}>

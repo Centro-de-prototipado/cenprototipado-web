@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recorrido 360 · Red STEAM de Caldas</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e1116;color:#fff;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+#v{position:fixed;inset:0;touch-action:none;cursor:grab}
+#v:active{cursor:grabbing}
+canvas{display:block}
+header{position:fixed;left:16px;top:16px;padding:10px 14px;background:rgba(14,17,22,.72);border-radius:12px;pointer-events:none}
+h1{margin:0;font-size:20px;line-height:1.1}
+p{margin:4px 0 0;font-size:14px;opacity:.85}
+#c{position:fixed;inset:0;display:grid;place-items:center;font-size:15px}
+#aulas{position:fixed;left:16px;bottom:16px;right:190px;display:flex;flex-wrap:wrap;gap:8px}
+#aulas button[aria-selected=true]{background:#2f6bff}
+@media(max-width:600px){#aulas{right:16px;bottom:72px}header{left:10px;top:10px}h1{font-size:16px}}
+nav{position:fixed;right:16px;bottom:16px;display:flex;gap:8px}
+button{min-width:44px;height:44px;border:0;border-radius:22px;background:rgba(14,17,22,.75);color:#fff;font:600 16px system-ui;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:2px solid #4c8dff}
+.hot{position:fixed;left:0;top:0;transform:translate(-50%,-50%);height:auto;padding:10px 16px 10px 12px;display:flex;align-items:center;gap:8px;background:#2f6bff;border-radius:24px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.hot svg{width:22px;height:22px;flex:none}
+</style>
+</head>
+<body>
+<div id="c">Cargando vista 360…</div>
+<div id="v"></div>
+<header><h1 id="t">Aula STEAM Belalcázar</h1><p>Arrastra para mirar alrededor</p></header>
+<div id="aulas" role="tablist"></div>
+<div id="hots"></div>
+<nav><button id="fs" aria-label="Pantalla completa" hidden>⛶</button><button id="zi" aria-label="Acercar">+</button><button id="zo" aria-label="Alejar">−</button><button id="ar">Girar</button></nav>
+<script type="module">
+import * as THREE from "./three.module.min.js";
+{
+const el=document.getElementById('v');
+const r=new THREE.WebGLRenderer({antialias:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2));
+el.appendChild(r.domElement);
+const sc=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(75,1,0.1,100);
+const g=new THREE.SphereGeometry(10,96,64);g.scale(-1,1,1);
+let lon=0,lat=0,auto=true,down=null,pinch=null;
+const AULAS=[['belalcazar','Belalcázar'],['marquetalia','Marquetalia'],['victoria','Victoria'],['aguadas','Aguadas'],['palestina','Palestina'],['malabar','Malabar'],['marcofidel','Marco Fidel']];
+const VISTAS={
+  belalcazar:{aula:'belalcazar',t:'Aula STEAM Belalcázar'},
+  marquetalia:{aula:'marquetalia',t:'Aula STEAM Marquetalia'},
+  victoria:{aula:'victoria',t:'Aula STEAM Victoria'},
+  aguadas:{aula:'aguadas',t:'Aula STEAM Aguadas · Salón 1',hot:[{u:0.7104,v:0.5417,ir:'aguadas2',txt:'Ir al salón 2'}]},
+  aguadas2:{aula:'aguadas',t:'Aula STEAM Aguadas · Salón 2',lon:310,hot:[{u:0.2104,v:0.5417,ir:'aguadas',txt:'Ir al salón 1'}]},
+  palestina:{aula:'palestina',t:'Aula STEAM Palestina'},
+  malabar:{aula:'malabar',t:'Aula STEAM Malabar'},
+  marcofidel:{aula:'marcofidel',t:'Aula STEAM Marco Fidel',lon:60}
+};
+const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x0e1116}));sc.add(mesh);
+const cargando=document.getElementById('c'),lista=document.getElementById('aulas'),hots=document.getElementById('hots'),tl=new THREE.TextureLoader();
+const solo=new URLSearchParams(location.search).has('solo');if(solo)lista.style.display='none';
+lista.innerHTML=AULAS.map(([id,n])=>`<button role="tab" data-id="${id}">${n}</button>`).join('');
+const flecha='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+let puntos=[];
+function dir(u,v){const f=u*2*Math.PI,t=v*Math.PI;return new THREE.Vector3(Math.cos(f)*Math.sin(t),Math.cos(t),Math.sin(f)*Math.sin(t)).multiplyScalar(9)}
+function ver(id){
+  const k=VISTAS[id]?id:'belalcazar',vi=VISTAS[k];
+  for(const b of lista.children)b.setAttribute('aria-selected',b.dataset.id===vi.aula);
+  document.getElementById('t').textContent=vi.t;
+  hots.innerHTML=(vi.hot||[]).map(h=>`<button class="hot" data-ir="${h.ir}">${flecha}${h.txt}</button>`).join('');
+  puntos=(vi.hot||[]).map((h,i)=>({el:hots.children[i],p:dir(h.u,h.v)}));
+  lon=vi.lon??180;lat=0;
+  cargando.style.display='grid';
+  tl.load(k+'-360.jpg',t=>{
+    t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=r.capabilities.getMaxAnisotropy();
+    const old=mesh.material.map;mesh.material.map=t;mesh.material.color.set(0xffffff);mesh.material.needsUpdate=true;
+    if(old)old.dispose();cargando.style.display='none';
+  });
+}
+lista.addEventListener('click',e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.id}});
+hots.addEventListener('click',e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.ir}});
+addEventListener('hashchange',()=>ver(location.hash.slice(1)));
+ver(location.hash.slice(1));
+function size(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+const pts=new Map();
+el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);auto=false;down={x:e.clientX,y:e.clientY,lon,lat}});
+el.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e);
+  if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)zoom((pinch-d)*0.1);pinch=d;return}
+  if(!down)return;const k=cam.fov/innerHeight;
+  lon=down.lon-(e.clientX-down.x)*k;lat=Math.max(-85,Math.min(85,down.lat+(e.clientY-down.y)*k));
+});
+const up=e=>{pts.delete(e.pointerId);pinch=null;down=null};
+el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+function zoom(d){cam.fov=Math.max(35,Math.min(95,cam.fov+d));cam.updateProjectionMatrix()}
+el.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY*0.03)},{passive:false});
+const fs=document.getElementById('fs');if(document.fullscreenEnabled){fs.hidden=false;fs.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+document.getElementById('zi').onclick=()=>zoom(-10);
+document.getElementById('zo').onclick=()=>zoom(10);
+document.getElementById('ar').onclick=()=>{auto=!auto};
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')lon-=5;if(e.key==='ArrowRight')lon+=5;if(e.key==='ArrowUp')lat=Math.min(85,lat+5);if(e.key==='ArrowDown')lat=Math.max(-85,lat-5)});
+const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function loop(){
+  requestAnimationFrame(loop);
+  if(auto&&!quiet)lon+=0.04;
+  const ph=THREE.MathUtils.degToRad(90-lat),th=THREE.MathUtils.degToRad(lon);
+  cam.lookAt(Math.sin(ph)*Math.cos(th),Math.cos(ph),Math.sin(ph)*Math.sin(th));
+  const q=new THREE.Vector3(),f=new THREE.Vector3();cam.getWorldDirection(f);
+  for(const h of puntos){q.copy(h.p);const vis=q.dot(f)>0;q.project(cam);
+    h.el.style.display=vis?'flex':'none';
+    if(vis)h.el.style.transform=`translate(${(q.x+1)/2*innerWidth}px,${(1-q.y)/2*innerHeight}px) translate(-50%,-50%)`}
+  r.render(sc,cam);
+})();
+}
+</script>
+</body>
+</html>
