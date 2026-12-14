@@ -60,10 +60,13 @@ export function FormCrearAula() {
     }
     if (d.sitio) return setEnviada(true)
     setEnviando(true)
+    // El id se crea aquí porque sin cuenta no se puede leer la fila después de guardarla.
+    const id = crypto.randomUUID()
     const { error } = await sb
       .schema("red")
       .from("solicitudes_aula")
       .insert({
+        id,
         nombre: d.nombre.trim(),
         cargo: d.cargo.trim() || null,
         entidad: d.entidad.trim(),
@@ -75,8 +78,13 @@ export function FormCrearAula() {
         objetivo: d.objetivo.trim() || null,
         disponibilidad: d.disponibilidad.trim() || null,
       })
+    if (error) {
+      setEnviando(false)
+      return setAviso(mensajeError(error))
+    }
+    // Aviso por correo al Centro. Si falla, la solicitud igual quedó en el panel de Coordinación.
+    await sb.functions.invoke("correos-red", { body: { tipo: "reunion", id } }).catch(() => null)
     setEnviando(false)
-    if (error) return setAviso(mensajeError(error))
     setEnviada(true)
   }
 

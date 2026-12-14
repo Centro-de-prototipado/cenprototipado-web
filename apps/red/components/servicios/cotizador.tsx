@@ -19,7 +19,7 @@ type Enviada = { aula: AulaCotizable; asunto: string; resumen: string; correoEnv
 /**
  * Solicitud de cotización: la persona describe el trabajo, sube su archivo y elige el aula
  * (o el Centro). No se calculan precios: el aula responde por correo con el precio o con
- * la propuesta de convenio. Enviar pide iniciar sesión.
+ * la propuesta de convenio. Se puede enviar sin cuenta; adjuntar archivo sí pide sesión.
  */
 export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
   const params = useSearchParams()
@@ -97,7 +97,7 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
     if (datos.nombre.trim().length < 2) nuevos.nombre = "Escribe tu nombre."
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo.trim())) nuevos.correo = "Escribe un correo válido."
     if (datos.telefono && !/^\+?[0-9 ]{7,20}$/.test(datos.telefono.trim())) nuevos.telefono = "Escribe solo números."
-    if (!archivo && datos.mensaje.trim().length < 10) nuevos.mensaje = "Sube un archivo o cuéntale al aula qué necesitas."
+    if (!archivo && datos.mensaje.trim().length < 10) nuevos.mensaje = "Cuéntale al aula qué necesitas."
     setErrores(nuevos)
     if (Object.keys(nuevos).length) {
       document.getElementById(`c-${Object.keys(nuevos)[0]}`)?.focus()
@@ -106,12 +106,16 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
     if (!aula) return
     setEnviando(true)
     try {
-      const { data } = await sb.auth.getSession()
-      const token = data.session?.access_token
-      if (!token) throw new Error("Inicia sesión de nuevo.")
-      const subido = archivo ? await subirArchivoR2(archivo, "cotizaciones", token) : null
+      let subido = null
+      if (archivo) {
+        const { data } = await sb.auth.getSession()
+        const token = data.session?.access_token
+        if (!token) throw new Error("Para adjuntar el archivo inicia sesión de nuevo.")
+        subido = await subirArchivoR2(archivo, "cotizaciones", token)
+      }
       const entidad = datos.entidad.trim()
       const fila = {
+        id: crypto.randomUUID(),
         aula_id: aula.id,
         servicio,
         material: mat?.nombre ?? null,
@@ -127,10 +131,11 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
         correo: correo.trim().toLowerCase(),
         telefono: datos.telefono.trim() || null,
       }
-      const { data: creada, error } = await sb.schema("red").from("cotizaciones").insert(fila).select("id").single()
+      // El id se crea aquí porque sin cuenta no se puede leer la fila después de guardarla.
+      const { error } = await sb.schema("red").from("cotizaciones").insert(fila)
       if (error) throw new Error(mensajeError(error))
       // El correo al aula sale desde el Centro. Si falla, la solicitud igual quedó guardada.
-      const envio = await sb.functions.invoke("correo-cotizacion", { body: { id: creada.id } }).catch(() => null)
+      const envio = await sb.functions.invoke("correos-red", { body: { tipo: "cotizacion", id: fila.id } }).catch(() => null)
       const correoEnviado = !!envio && !envio.error
       const medidasTexto = [fila.ancho_mm, fila.alto_mm, fila.fondo_mm].filter(Boolean).join(" × ")
       const resumen = [
@@ -160,13 +165,16 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
         <h2 className={tipo.h3}>Tu solicitud llegó al {enviada.aula.nombre}</h2>
         <p className="m-0 text-sm text-muted-foreground">
           El aula revisará lo que necesitas y te responderá al correo <strong>{correo}</strong> con el precio o la propuesta de
-          convenio.{" "}
-          {enviada.correoEnviado && "Ya le enviamos tu solicitud por correo y te llegó una copia. "}
-          También puedes ver el estado en{" "}
-          <Link href="/cuenta" className="text-link font-semibold underline">
-            Mi cuenta
-          </Link>
-          .
+          convenio. {enviada.correoEnviado && "Ya le enviamos tu solicitud por correo. "}
+          {sesion && (
+            <>
+              También puedes ver el estado en{" "}
+              <Link href="/cuenta" className="text-link font-semibold underline">
+                Mi cuenta
+              </Link>
+              .
+            </>
+          )}
         </p>
         {(wa || (!enviada.correoEnviado && enviada.aula.correo)) && (
           <>
@@ -230,6 +238,15 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
 
         <fieldset className="flex flex-col gap-4">
           <legend className="mb-3 text-sm font-semibold">2. Tu archivo y los detalles</legend>
+          {sesion === null ? (
+            <p className="m-0 text-sm text-muted-foreground">
+              Para adjuntar tu archivo{" "}
+              <Link href={`/ingresar?next=${encodeURIComponent("/cotizar")}`} className="text-link font-semibold underline">
+                inicia sesión
+              </Link>
+              . También puedes enviar la solicitud sin cuenta: describe el trabajo y el aula te pedirá el archivo por correo.
+            </p>
+          ) : (
           <div className="space-y-2">
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 border px-4 text-sm font-semibold hover:bg-accent">
               <UploadIcon className="size-4" aria-hidden="true" />
@@ -258,6 +275,7 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
             </p>
             {lecturaArchivo && <p className="text-sm text-link">{lecturaArchivo}</p>}
           </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             {def.materiales.length > 0 && (
@@ -375,18 +393,7 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
               </p>
             )}
           </div>
-          {sesion === null ? (
-            <div className="iso-panel flex flex-col gap-3 p-5">
-              <p className="m-0 text-sm">Para enviar la solicitud inicia sesión o crea una cuenta gratis. Así el aula sabe a quién responder.</p>
-              <Link
-                href={`/ingresar?next=${encodeURIComponent("/cotizar")}`}
-                className="inline-flex min-h-11 w-fit items-center bg-primary px-5 font-semibold text-neutral-950"
-              >
-                Iniciar sesión para enviar
-              </Link>
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
               <Campo
                 id="c-nombre"
                 etiqueta="Tu nombre"
@@ -423,7 +430,6 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
                 onChange={(e) => setDatos((d) => ({ ...d, entidad: e.target.value }))}
               />
             </div>
-          )}
         </fieldset>
       </div>
 
@@ -442,7 +448,7 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
           </p>
         )}
         {aviso && <Aviso tipo="error">{aviso}</Aviso>}
-        {sesion && (
+        {sesion !== undefined && (
           <BotonPrincipal type="submit" disabled={enviando}>
             {enviando ? "Enviando…" : "Enviar solicitud"}
           </BotonPrincipal>
