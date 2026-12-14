@@ -14,7 +14,7 @@ const MAX_ARCHIVO = 50 * 1024 * 1024
 const control =
   "block min-h-11 w-full border border-input bg-background px-3 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 
-type Enviada = { aula: AulaCotizable; asunto: string; resumen: string }
+type Enviada = { aula: AulaCotizable; asunto: string; resumen: string; correoEnviado: boolean }
 
 /**
  * Solicitud de cotización: la persona describe el trabajo, sube su archivo y elige el aula
@@ -127,8 +127,11 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
         correo: correo.trim().toLowerCase(),
         telefono: datos.telefono.trim() || null,
       }
-      const { error } = await sb.schema("red").from("cotizaciones").insert(fila)
+      const { data: creada, error } = await sb.schema("red").from("cotizaciones").insert(fila).select("id").single()
       if (error) throw new Error(mensajeError(error))
+      // El correo al aula sale desde el Centro. Si falla, la solicitud igual quedó guardada.
+      const envio = await sb.functions.invoke("correo-cotizacion", { body: { id: creada.id } }).catch(() => null)
+      const correoEnviado = !!envio && !envio.error
       const medidasTexto = [fila.ancho_mm, fila.alto_mm, fila.fondo_mm].filter(Boolean).join(" × ")
       const resumen = [
         `Hola, envié una solicitud de cotización desde la Red STEAM al ${aula.nombre}.`,
@@ -141,7 +144,7 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
       ]
         .filter(Boolean)
         .join("\n")
-      setEnviada({ aula, asunto: `Solicitud de cotización: ${def.nombre}`, resumen })
+      setEnviada({ aula, asunto: `Solicitud de cotización: ${def.nombre}`, resumen, correoEnviado })
     } catch (err) {
       setAviso(err instanceof Error ? err.message : "No se pudo enviar la solicitud.")
     } finally {
@@ -157,13 +160,15 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
         <h2 className={tipo.h3}>Tu solicitud llegó al {enviada.aula.nombre}</h2>
         <p className="m-0 text-sm text-muted-foreground">
           El aula revisará lo que necesitas y te responderá al correo <strong>{correo}</strong> con el precio o la propuesta de
-          convenio. También puedes ver el estado en{" "}
+          convenio.{" "}
+          {enviada.correoEnviado && "Ya le enviamos tu solicitud por correo y te llegó una copia. "}
+          También puedes ver el estado en{" "}
           <Link href="/cuenta" className="text-link font-semibold underline">
             Mi cuenta
           </Link>
           .
         </p>
-        {(wa || enviada.aula.correo) && (
+        {(wa || (!enviada.correoEnviado && enviada.aula.correo)) && (
           <>
             <p className="m-0 text-sm">Si quieres, avísale también directamente:</p>
             <div className="flex flex-wrap gap-2">
@@ -176,7 +181,7 @@ export function Cotizador({ aulas }: { aulas: AulaCotizable[] }) {
                   <MessageCircleIcon className="size-5" aria-hidden="true" /> WhatsApp
                 </a>
               )}
-              {enviada.aula.correo && (
+              {!enviada.correoEnviado && enviada.aula.correo && (
                 <a
                   href={`mailto:${enviada.aula.correo}?subject=${encodeURIComponent(enviada.asunto)}&body=${encodeURIComponent(enviada.resumen)}`}
                   onClick={() => registrarContacto(sb, enviada.aula.id, "correo", "cotizador")}
