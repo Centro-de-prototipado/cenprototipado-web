@@ -13,7 +13,7 @@ import {
 // Mismo estilo Blueprint + Neón y mismo tamaño de lienzo que el mapa de Caldas.
 
 const { width: W, height: H } = MANIZALES_VIEWBOX
-const SEPARACION_MIN = 18
+const SEPARACION_MIN = 10
 const FLECHAS: Record<string, string> = { "-1,-1": "↖", "0,-1": "↑", "1,-1": "↗", "-1,0": "←", "1,0": "→", "-1,1": "↙", "0,1": "↓", "1,1": "↘" }
 
 /** Nombre corto para el rótulo: sin «IE» ni «Rural», con «Instituto» abreviado. */
@@ -214,10 +214,10 @@ export function MapaManizalesSvg({ aulas }: { aulas: Aula[] }) {
             className="red-map__node"
           >
             <rect x={x - 11} y={y - 11} width="22" height="22" fill="transparent" />
-            {aula.ubicacion_aproximada && <circle cx={x} cy={y} r="12" className="red-map__aprox" />}
-            <rect x={x - 5.5} y={y - 5.5} width="11" height="11" transform={`rotate(45 ${x} ${y})`} className={aula.proximamente ? "red-map__dot--proximo" : "red-map__diamond"} />
+            {aula.ubicacion_aproximada && <circle cx={x} cy={y} r="7" className="red-map__aprox" />}
+            <circle cx={x} cy={y} r="4" className={aula.proximamente ? "red-map__dot--proximo red-map__dot--mini" : "red-map__diamond"} />
             <text x={r.tx} y={r.ty} textAnchor={r.anchor}
-              className={`red-map__label red-map__label--colegio${aula.proximamente ? " red-map__label--proximo" : ""}`}
+              className={`red-map__label red-map__label--colegio red-map__label--hover${aula.proximamente ? " red-map__label--proximo" : ""}`}
             >
               {texto}
             </text>

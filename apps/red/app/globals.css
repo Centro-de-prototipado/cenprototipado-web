@@ -751,6 +751,20 @@
   font-size: 10.5px;
   letter-spacing: 0.06em;
 }
+/* Mapa de Manizales: el nombre del colegio solo aparece al pasar el cursor o con el teclado. */
+.red-map__label--hover {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.red-map__node:hover .red-map__label--hover,
+.red-map__node:focus-visible .red-map__label--hover {
+  opacity: 1;
+}
+.red-map__dot--mini {
+  stroke-width: 1.5;
+  stroke-dasharray: 2 1.5;
+}
 .red-map__aprox {
   fill: none;
   stroke: #fcd34d;
