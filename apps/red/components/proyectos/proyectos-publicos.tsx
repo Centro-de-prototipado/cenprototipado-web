@@ -285,6 +285,9 @@ export function DetalleProyecto() {
                 ))}
               </ul>
             )}
+            <figcaption className="text-muted-foreground text-xs">
+              Por seguridad y por las políticas de protección de datos, los rostros de estudiantes y participantes aparecen difuminados.
+            </figcaption>
           </figure>
         ) : (
           <div aria-hidden="true" className="grid aspect-video place-items-center border border-cyan-950 bg-[#0b1726] text-cyan-400/60">
