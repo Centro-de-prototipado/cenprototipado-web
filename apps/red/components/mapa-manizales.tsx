@@ -13,6 +13,8 @@ import {
 // Mismo estilo Blueprint + Neón y mismo tamaño de lienzo que el mapa de Caldas.
 
 const { width: W, height: H } = MANIZALES_VIEWBOX
+const SEPARACION_MIN = 18
+const FLECHAS: Record<string, string> = { "-1,-1": "↖", "0,-1": "↑", "1,-1": "↗", "-1,0": "←", "1,0": "→", "-1,1": "↙", "0,1": "↓", "1,1": "↘" }
 
 /** Nombre corto para el rótulo: sin «IE» ni «Rural», con «Instituto» abreviado. */
 const corto = (nombre: string) =>
@@ -83,10 +85,33 @@ export function MapaManizalesSvg({ aulas }: { aulas: Aula[] }) {
   const hub: [number, number] =
     centro?.lat != null && centro.lon != null ? proyectarManizales(centro.lat, centro.lon) : [W / 2, H / 2]
 
+  // Las aulas que quedan fuera del recuadro (p. ej. veredas lejanas) se ponen en el borde,
+  // con una flecha en el rótulo que señala hacia dónde quedan.
+  const MARGEN = 40
   const puntos = ubicados.map((aula) => {
-    const [x, y] = proyectarManizales(aula.lat!, aula.lon!)
-    return { aula, x, y, texto: corto(aula.nombre).toUpperCase() }
+    const [px, py] = proyectarManizales(aula.lat!, aula.lon!)
+    const x = Math.min(W - MARGEN, Math.max(MARGEN, px))
+    const y = Math.min(H - MARGEN, Math.max(MARGEN + 40, py))
+    const flecha = x === px && y === py ? "" : ` ${FLECHAS[`${Math.sign(px - x)},${Math.sign(py - y)}`]}`
+    return { aula, x, y, texto: corto(aula.nombre).toUpperCase() + flecha }
   })
+  // Colegios en la misma cuadra: se separan un poco para que no se pisen los puntos.
+  for (let vuelta = 0; vuelta < 4; vuelta++)
+    for (const p of puntos)
+      for (const q of puntos) {
+        if (p === q) continue
+        const dx = q.x - p.x
+        const dy = q.y - p.y
+        const d = Math.hypot(dx, dy)
+        if (d >= SEPARACION_MIN) continue
+        const ux = d ? dx / d : 1
+        const uy = d ? dy / d : 0
+        const empuje = (SEPARACION_MIN - d) / 2
+        p.x -= ux * empuje
+        p.y -= uy * empuje
+        q.x += ux * empuje
+        q.y += uy * empuje
+      }
   // El nodo central y su rótulo se reservan primero (repetidos: pisarlos cuesta el triple).
   const zonaCentro: Caja[] = [
     { x: hub[0] - 18, y: hub[1] - 18, w: 36, h: 36 },
@@ -179,7 +204,7 @@ export function MapaManizalesSvg({ aulas }: { aulas: Aula[] }) {
       </g>
 
       {/* Aulas de colegio. */}
-      {puntos.map(({ aula, x, y }, i) => {
+      {puntos.map(({ aula, x, y, texto }, i) => {
         const r = rotulos[i]
         return (
           <a
@@ -194,7 +219,7 @@ export function MapaManizalesSvg({ aulas }: { aulas: Aula[] }) {
             <text x={r.tx} y={r.ty} textAnchor={r.anchor}
               className={`red-map__label red-map__label--colegio${aula.proximamente ? " red-map__label--proximo" : ""}`}
             >
-              {corto(aula.nombre).toUpperCase()}
+              {texto}
             </text>
           </a>
         )
