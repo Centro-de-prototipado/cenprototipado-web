@@ -6,7 +6,11 @@ import { createHash, createHmac } from "node:crypto"
 // R2_PUBLIC_URL (dominio público del bucket, p. ej. https://pub-….r2.dev).
 
 export function configR2() {
-  const cuenta = process.env.R2_ACCOUNT_ID
+  // Acepta solo el ID o la dirección completa del endpoint (https://<id>.r2.cloudflarestorage.com).
+  const cuenta = process.env.R2_ACCOUNT_ID?.trim()
+    .replace(/^https?:?\/*/i, "")
+    .replace(/\.r2\.cloudflarestorage\.com.*$/i, "")
+    .replace(/\/+$/, "")
   const clave = process.env.R2_ACCESS_KEY_ID
   const secreto = process.env.R2_SECRET_ACCESS_KEY
   const bucket = process.env.R2_BUCKET
