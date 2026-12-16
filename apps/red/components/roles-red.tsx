@@ -71,6 +71,14 @@ export function RolesRed({ userId }: { userId: string }) {
               Administración
             </Link>
           )}
+          {roles.some((r) => r.rol !== "gestor") && (
+            <Link
+              href="/coordinacion"
+              className="inline-flex min-h-10 items-center border px-3 text-sm font-semibold hover:bg-accent"
+            >
+              Coordinación y solicitudes
+            </Link>
+          )}
         </div>
       )}
       <SolicitarRol userId={userId} />

@@ -20,8 +20,11 @@ export default function Pagina() {
           <EncabezadoPanel
             antetitulo="Privado · Coordinación"
             titulo="Coordinación de la red"
-            descripcion="Solicitudes de nuevas aulas, actividad de la red, proyectos, convocatorias y roles."
+            descripcion="Solicitudes de rol, roles, solicitudes de nuevas aulas, actividad de la red, proyectos y convocatorias."
           />
+        </section>
+        <section className={`border-b ${tipo.seccion}`}>
+          <PanelCoordinacion />
         </section>
         <section className={`border-b ${tipo.seccion}`}>
           <SolicitudesAula />
@@ -34,9 +37,6 @@ export default function Pagina() {
         </section>
         <section className={`border-b ${tipo.seccion}`}>
           <GestionConvocatorias />
-        </section>
-        <section className={tipo.seccion}>
-          <PanelCoordinacion />
         </section>
       </main>
       <SiteFooter />
