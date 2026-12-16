@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
 import Link from "next/link"
-import { ArrowLeftIcon, ArrowRightIcon, EyeOffIcon, PencilIcon, PlusIcon, SendIcon, Trash2Icon, XIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, EyeOffIcon, PencilIcon, PlusIcon, ScanFaceIcon, SendIcon, Trash2Icon, XIcon } from "lucide-react"
 import { Aviso, BotonPrincipal, BotonSecundario, Campo, mensajeError, useSupabase } from "@cen/auth"
 import {
   AREAS,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/proyectos"
 import { tipo } from "@/components/ui/tipografia"
 import { SubirArchivo } from "@/components/ui/subir-archivo"
+import { DifuminarFoto } from "@/components/proyectos/difuminar-foto"
 import type { AulaCorta } from "@/components/panel/use-roles"
 
 type Borrador = {
@@ -98,6 +99,7 @@ export function GestionProyectos({ aula }: { aula: AulaCorta }) {
   const [errores, setErrores] = useState<Partial<Record<keyof Borrador, string>>>({})
   const [aviso, setAviso] = useState<{ tipo: "exito" | "error"; texto: string } | null>(null)
   const [guardando, setGuardando] = useState(false)
+  const [difuminando, setDifuminando] = useState<number | null>(null)
 
   const leer = useCallback(
     () => red.from("proyectos").select(COLUMNAS_PROYECTO).eq("aula_id", aula.id).order("created_at", { ascending: false }),
@@ -140,6 +142,9 @@ export function GestionProyectos({ aula }: { aula: AulaCorta }) {
       !window.confirm("Este proyecto está publicado. Al guardar los cambios se oculta hasta que el Centro los apruebe. ¿Continuar?")
     )
       return
+    // La base exige enlaces completos (https://…): las rutas cortas del sitio se completan con su dominio.
+    const completa = (u: string) => new URL(u, window.location.origin).href
+    const galeria = borrador.galeria.map(completa)
     const materiales = [...new Set(borrador.materiales.split(",").map((m) => m.trim()).filter(Boolean))].slice(0, 15)
     const fila = {
       aula_id: aula.id,
@@ -152,8 +157,8 @@ export function GestionProyectos({ aula }: { aula: AulaCorta }) {
       participantes: borrador.participantes.trim() || null,
       materiales,
       enlace: borrador.enlace.trim() || null,
-      portada_url: borrador.portada_url || borrador.galeria[0] || null,
-      galeria: borrador.galeria,
+      portada_url: borrador.portada_url ? completa(borrador.portada_url) : galeria[0] || null,
+      galeria,
       video_url: borrador.video_url.trim() || null,
       archivos: borrador.archivos,
       ...(enviar ? { revision: "enviado" } : {}),
@@ -332,7 +337,7 @@ export function GestionProyectos({ aula }: { aula: AulaCorta }) {
           <fieldset className="flex flex-col gap-3 border p-4">
             <legend className="px-1 text-sm font-semibold">Fotos (hasta {MAX_FOTOS})</legend>
             <p className="m-0 text-xs text-muted-foreground">
-              La primera foto es la portada. No subas fotos donde se reconozca la cara de menores sin autorización.
+              La primera foto es la portada. Con el botón de la cara puedes difuminar rostros u otros datos de cada foto.
             </p>
             {borrador.galeria.length > 0 && (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -355,8 +360,17 @@ export function GestionProyectos({ aula }: { aula: AulaCorta }) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => cambiar("galeria", borrador.galeria.filter((u) => u !== url))}
+                        onClick={() => setDifuminando(i)}
                         className={`${boton} ml-auto`}
+                        aria-label={`Difuminar partes de la foto ${i + 1}`}
+                        title="Difuminar caras u otros datos"
+                      >
+                        <ScanFaceIcon className="size-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => cambiar("galeria", borrador.galeria.filter((u) => u !== url))}
+                        className={boton}
                         aria-label={`Quitar la foto ${i + 1}`}
                       >
                         <XIcon className="size-3.5" aria-hidden="true" />
@@ -366,6 +380,20 @@ export function GestionProyectos({ aula }: { aula: AulaCorta }) {
                   </li>
                 ))}
               </ul>
+            )}
+            {difuminando !== null && borrador.galeria[difuminando] && (
+              <DifuminarFoto
+                url={borrador.galeria[difuminando]}
+                onCerrar={() => setDifuminando(null)}
+                onListo={(nueva) =>
+                  setBorrador((b) => {
+                    const g = [...b.galeria]
+                    const vieja = g[difuminando]
+                    g[difuminando] = nueva
+                    return { ...b, galeria: g, portada_url: b.portada_url === vieja ? "" : b.portada_url }
+                  })
+                }
+              />
             )}
             <SubirArchivo
               carpeta="proyectos"
