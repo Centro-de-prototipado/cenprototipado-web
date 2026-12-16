@@ -97,12 +97,20 @@ export function SolicitarRol({
     }
     setErrorAula("")
     setEnviando(true)
-    const { error } = await red.from("solicitudes_rol").insert({
-      rol,
-      aula_id: rol === "gestor" ? aulaId : null,
-      cargo: cargo.trim() || null,
-      mensaje: mensaje.trim() || null,
-    })
+    const { data: fila, error } = await red
+      .from("solicitudes_rol")
+      .insert({
+        rol,
+        aula_id: rol === "gestor" ? aulaId : null,
+        cargo: cargo.trim() || null,
+        mensaje: mensaje.trim() || null,
+      })
+      .select("id")
+      .single()
+    if (fila)
+      await sb.functions
+        .invoke("correos-red", { body: { tipo: "rol", id: String(fila.id) } })
+        .catch(() => null)
     setEnviando(false)
     if (error) {
       const repetida = error.code === "23505"

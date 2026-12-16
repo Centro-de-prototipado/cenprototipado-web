@@ -5,6 +5,8 @@
 //     tiene correo), con «Responder a» = la persona. Si la persona tiene sesión y escribió
 //     el correo de su cuenta, le llega también una confirmación.
 //   - tipo "reunion": envía la solicitud de reunión para montar un aula al correo del Centro.
+//   - tipo "rol": avisa a la administración de la red (cuentas con rol admin) que alguien pidió
+//     un rol de gestor o de coordinación, para que lo verifique en el panel de Coordinación.
 // Sale desde el correo del Centro por SMTP de Gmail.
 //
 // Se publica con «Verify JWT» DESACTIVADO, porque se puede cotizar y pedir reunión sin cuenta.
@@ -72,8 +74,10 @@ Deno.serve(async (req) => {
   } catch {
     /* cuerpo vacío */
   }
-  const tabla = tipo === "cotizacion" ? "cotizaciones" : tipo === "reunion" ? "solicitudes_aula" : null
-  if (!tabla || !/^[0-9a-f-]{36}$/i.test(id)) return responder({ error: "Solicitud no válida" }, 400)
+  const tabla =
+    tipo === "cotizacion" ? "cotizaciones" : tipo === "reunion" ? "solicitudes_aula" : tipo === "rol" ? "solicitudes_rol" : null
+  const idValido = tipo === "rol" ? /^\d{1,18}$/.test(id) : /^[0-9a-f-]{36}$/i.test(id)
+  if (!tabla || !idValido) return responder({ error: "Solicitud no válida" }, 400)
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     db: { schema: "red" },
@@ -89,7 +93,9 @@ Deno.serve(async (req) => {
   // Límites por hora (contra el uso como máquina de correos basura).
   const haceUnaHora = new Date(Date.now() - 3_600_000).toISOString()
   const [{ count: porCorreo }, { count: total }] = await Promise.all([
-    sb.from(tabla).select("id", { count: "exact", head: true }).eq("correo", s.correo).gte("notificada_at", haceUnaHora),
+    tipo === "rol"
+      ? sb.from(tabla).select("id", { count: "exact", head: true }).eq("user_id", s.user_id).gte("notificada_at", haceUnaHora)
+      : sb.from(tabla).select("id", { count: "exact", head: true }).eq("correo", s.correo).gte("notificada_at", haceUnaHora),
     sb.from(tabla).select("id", { count: "exact", head: true }).gte("notificada_at", haceUnaHora),
   ])
   if ((porCorreo ?? 0) >= MAX_POR_CORREO_HORA || (total ?? 0) >= MAX_POR_HORA) {
@@ -164,6 +170,36 @@ Deno.serve(async (req) => {
           })
         }
       }
+    } else if (tipo === "rol") {
+      const [{ data: u }, { data: perfil }, { data: aula }, { data: admins }] = await Promise.all([
+        sb.auth.admin.getUserById(s.user_id),
+        sb.schema("public").from("perfiles").select("nombre").eq("id", s.user_id).maybeSingle(),
+        s.aula_id ? sb.from("aulas").select("nombre").eq("id", s.aula_id).maybeSingle() : Promise.resolve({ data: null }),
+        sb.from("miembros").select("user_id").eq("rol", "admin"),
+      ])
+      const correos = (
+        await Promise.all((admins ?? []).map(async (a) => (await sb.auth.admin.getUserById(a.user_id)).data?.user?.email))
+      ).filter((c): c is string => !!c)
+      const correoPersona = u?.user?.email ?? ""
+      const nombre = perfil?.nombre || correoPersona
+      const rolTexto = s.rol === "gestor" ? `Gestor de aula · ${aula?.nombre ?? ""}` : "Coordinación de la red"
+      await transporte.sendMail({
+        from: remitente,
+        to: correos.length ? correos : usuarioSmtp,
+        replyTo: correoPersona ? `"${String(nombre).replace(/["<>\r\n]/g, "")}" <${correoPersona}>` : undefined,
+        subject: `Solicitud de rol: ${rolTexto} · ${nombre}`,
+        html: plantilla(
+          "Nueva solicitud de rol",
+          "Una persona registrada en la Red STEAM pide un rol. Verifica quién es y apruébala o recházala en el panel de Coordinación: <a href=\"https://red-steam-caldas.pages.dev/coordinacion\">red-steam-caldas.pages.dev/coordinacion</a>.",
+          [
+            fila("Nombre", esc(nombre)),
+            fila("Correo", correoPersona ? `<a href="mailto:${esc(correoPersona)}">${esc(correoPersona)}</a>` : null),
+            fila("Rol", esc(rolTexto)),
+            fila("Cargo", s.cargo ? esc(s.cargo) : null),
+            fila("Mensaje", texto(s.mensaje)),
+          ].join("")
+        ),
+      })
     } else {
       await transporte.sendMail({
         from: remitente,
