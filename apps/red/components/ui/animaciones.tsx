@@ -42,7 +42,15 @@ function partir(texto: string, acento?: string) {
 }
 
 /** Título principal: cada palabra entra con desenfoque al cargar (como el hero del Centro). */
-export function TituloEntrada({ texto, acento, className }: { texto: string; acento?: string; className?: string }) {
+export function TituloEntrada({
+  texto,
+  acento,
+  className,
+}: {
+  texto: string
+  acento?: string
+  className?: string
+}) {
   let n = 0
   return (
     <h1 className={className}>
@@ -54,7 +62,10 @@ export function TituloEntrada({ texto, acento, className }: { texto: string; ace
           return (
             <span
               key={`${s}-${c}`}
-              className={cn("hero-word", seg.acento && "hero-glow text-primary")}
+              className={cn(
+                "hero-word",
+                seg.acento && "hero-glow text-primary"
+              )}
               style={{ "--wi": i } as CSSProperties}
             >
               {trozo}
@@ -113,23 +124,31 @@ export function TituloAnimado({
 }
 
 /** Número que cuenta desde 0 al aparecer. Mantiene sufijos («+», «%»). */
-export function Contador({ valor, className }: { valor: string | number; className?: string }) {
+export function Contador({
+  valor,
+  className,
+}: {
+  valor: string | number
+  className?: string
+}) {
   const texto = String(valor)
-  const m = texto.match(/^(\d+)(.*)$/)
+  const m = texto.match(/^(\d[\d.]*)(.*)$/) // admite separador de miles: «6.000+»
   const [ref, visible] = useVisible<HTMLSpanElement>("0px 0px -15% 0px")
 
   useEffect(() => {
     const el = ref.current
     if (!m || !visible || !el) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const meta = Number(m[1])
+    const meta = Number(m[1].replace(/\./g, ""))
+    const miles = m[1].includes(".")
     const sufijo = m[2]
     const inicio = performance.now()
     let raf = 0
     const paso = (t: number) => {
       const p = Math.min((t - inicio) / 1100, 1)
       const suave = 1 - Math.pow(2, -10 * p) // easeOutExpo, igual que el Centro
-      el.textContent = `${Math.round(meta * (p === 1 ? 1 : suave))}${sufijo}`
+      const n = Math.round(meta * (p === 1 ? 1 : suave))
+      el.textContent = `${miles ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : n}${sufijo}`
       if (p < 1) raf = requestAnimationFrame(paso)
     }
     raf = requestAnimationFrame(paso)
