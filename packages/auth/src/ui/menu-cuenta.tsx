@@ -13,6 +13,30 @@ import { cn } from "./formulario"
 export const claseOpcionMenu =
   "flex min-h-10 w-full items-center gap-2 px-3 text-left text-sm font-medium hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
 
+// Nombre del perfil ya leído: se recuerda entre páginas para que el botón no cambie
+// del correo al nombre cada vez que se navega.
+const nombresLeidos = new Map<string, string>()
+const claveNombre = (id: string) => `cen:nombre:${id}`
+
+function nombreRecordado(id: string): string | undefined {
+  const enMemoria = nombresLeidos.get(id)
+  if (enMemoria !== undefined) return enMemoria
+  try {
+    return sessionStorage.getItem(claveNombre(id)) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+function recordarNombre(id: string, valor: string) {
+  nombresLeidos.set(id, valor)
+  try {
+    sessionStorage.setItem(claveNombre(id), valor)
+  } catch {
+    // sin almacenamiento: basta con la memoria
+  }
+}
+
 /**
  * Perfil en el encabezado. Sin sesión: botón «Ingresar». Con sesión: nombre de la persona;
  * al hacer clic abre un menú con sus accesos (`enlaces`, propios de cada app), el paso de
@@ -47,8 +71,11 @@ export function MenuCuenta({
       .select("nombre")
       .eq("id", userId)
       .maybeSingle()
-      .then(({ data }) => {
-        if (vigente) setNombre({ id: userId, valor: data?.nombre ?? "" })
+      .then(({ data, error: errorPerfil }) => {
+        if (!vigente) return
+        const valor = data?.nombre ?? ""
+        if (!errorPerfil) recordarNombre(userId, valor)
+        setNombre({ id: userId, valor })
       })
     return () => {
       vigente = false
@@ -90,8 +117,11 @@ export function MenuCuenta({
       )
     )
 
-  const completo = (nombre?.id === sesion.user.id && nombre.valor) || sesion.user.email || "Mi cuenta"
-  const primero = completo.split(/[\s@]/)[0]
+  // Mientras llega el nombre no se muestra el correo, para que no salte de uno a otro.
+  const leido = nombre?.id === sesion.user.id ? nombre.valor : nombreRecordado(sesion.user.id)
+  const cargando = leido === undefined
+  const completo = leido || sesion.user.email || "Mi cuenta"
+  const primero = cargando ? "" : completo.split(/[\s@]/)[0]
   const inicial = primero.charAt(0).toUpperCase()
   const cerrar = () => setAbierto(false)
 
@@ -123,9 +153,13 @@ export function MenuCuenta({
         className="inline-flex h-9 items-center gap-2 border border-border bg-background pr-2 pl-1 text-sm font-medium hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <span aria-hidden="true" className="grid size-7 place-items-center bg-primary text-xs font-bold text-neutral-950">
-          {inicial}
+          {cargando ? "" : inicial}
         </span>
-        <span className="max-w-32 truncate">{primero}</span>
+        {cargando ? (
+          <span aria-hidden="true" className="inline-block h-3 w-16 animate-pulse bg-muted" />
+        ) : (
+          <span className="max-w-32 truncate">{primero}</span>
+        )}
         <span className="sr-only">: menú de tu cuenta</span>
         <ChevronDownIcon className={cn("size-4 transition-transform", abierto && "rotate-180")} aria-hidden="true" />
       </button>
