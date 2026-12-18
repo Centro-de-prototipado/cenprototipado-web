@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./proyecto": "./src/proyecto.ts"
+    "./proyecto": "./src/proyecto.ts",
+    "./tutoriales-aulas": "./src/tutoriales-aulas.ts"
   },
   "scripts": {
     "lint": "eslint src/",

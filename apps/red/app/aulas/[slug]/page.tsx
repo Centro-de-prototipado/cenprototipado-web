@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { ArrowLeftIcon, CalculatorIcon, CalendarIcon, WrenchIcon } from "lucide-react"
 import { ContactoAula } from "@/components/contacto-aula"
+import { CursosTutorialesAula } from "@/components/cursos-tutoriales-aula"
 import { MunicipioMapa } from "@/components/municipio-mapa"
 import { ProyectosAula } from "@/components/proyectos/proyectos-publicos"
 import { Recorrido360 } from "@/components/recorrido-360"
@@ -160,6 +161,16 @@ export default async function AulaPage({ params }: Props) {
           <Antetitulo>Portafolio</Antetitulo>
           <TituloAnimado id="proyectos-titulo" texto="Proyectos" className={tipo.h2} />
           <ProyectosAula aulaId={aula.id} />
+        </section>
+
+        {/* Cursos y tutoriales (publicados en Aprende, sitio del Centro) */}
+        <section aria-labelledby="aprende-titulo" className={`border-t ${tipo.seccion}`}>
+          <Antetitulo>Aprende</Antetitulo>
+          <TituloAnimado id="aprende-titulo" texto="Cursos y tutoriales" className={tipo.h2} />
+          <p className={tipo.bajada}>
+            Lo que esta aula comparte para aprender. Los cursos dan certificado; los tutoriales son videos de libre consulta.
+          </p>
+          <CursosTutorialesAula aulaId={aula.id} slug={aula.slug} />
         </section>
 
         <Link href="/#aulas" className="text-link inline-flex items-center gap-2 font-medium">

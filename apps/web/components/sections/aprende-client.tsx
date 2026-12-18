@@ -9,7 +9,6 @@ import { DecorIcon } from "@/components/ui/decor-icon"
 import { GridPattern } from "@/components/ui/grid-pattern"
 import { Reveal } from "@/components/ui/reveal"
 import { TechHeading } from "@/components/ui/tech-heading"
-import { TutorialesAulas } from "@/components/sections/tutoriales-aulas"
 import { Button } from "@/components/ui/button"
 import { YouTubeFacade } from "@/components/ui/youtube-facade"
 import type { YouTubePlaylist, YouTubeVideo } from "@/lib/institutional-data"
@@ -113,6 +112,12 @@ export function AprendeClient({
                 Cursos con certificado <ArrowRightIcon data-icon="inline-end" />
               </Button>
             </Link>
+            <Link href="/aprende/tutoriales">
+              <Button size="lg" variant="outline">
+                Tutoriales de las Aulas{" "}
+                <ArrowRightIcon data-icon="inline-end" />
+              </Button>
+            </Link>
           </Reveal>
         </div>
 
@@ -183,9 +188,6 @@ export function AprendeClient({
         <DecorIcon className="size-3" position="bottom-left" />
         <DecorIcon className="size-3" position="bottom-right" />
       </section>
-
-      {/* ── Tutoriales de las aulas de la Red STEAM (videos en R2, sin certificado) ── */}
-      <TutorialesAulas />
 
       {/* ── CTA ── */}
       <section className="relative overflow-hidden border-b bg-muted/30">

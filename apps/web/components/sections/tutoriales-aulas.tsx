@@ -9,31 +9,15 @@ import { RED_STEAM_URL } from "@/lib/site-config"
 import { TUTORIALES_AULAS, type TutorialAula } from "@/lib/tutoriales-aulas"
 import { cn } from "@/lib/utils"
 
-/** Tutoriales en video de las aulas de la Red STEAM (sin certificado). */
+/** Rejilla de tutoriales en video de las aulas de la Red STEAM (sin certificado). Página: /aprende/tutoriales. */
 export function TutorialesAulas() {
   return (
     <section
-      aria-labelledby="tutoriales-aulas-titulo"
+      aria-label="Tutoriales"
       className="relative border-b py-14 lg:py-16"
     >
       <DecorIcon className="size-3" position="top-left" />
       <DecorIcon className="size-3" position="top-right" />
-
-      <div className="mb-8 flex flex-col gap-2 px-8 lg:px-16">
-        <span className="fx-accent text-[11px] font-semibold tracking-[0.24em] text-primary uppercase">
-          Red STEAM de Caldas
-        </span>
-        <h2
-          id="tutoriales-aulas-titulo"
-          className="m-0 text-2xl font-extrabold tracking-[-0.02em] text-foreground lg:text-3xl"
-        >
-          Tutoriales de las aulas
-        </h2>
-        <p className="m-0 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-          Videos hechos por las aulas STEAM de la red. Son de libre consulta y
-          no otorgan insignia ni certificado.
-        </p>
-      </div>
 
       <div className="grid grid-cols-1 gap-4 px-8 md:grid-cols-2 lg:px-16">
         {TUTORIALES_AULAS.map((t, i) => (
@@ -60,8 +44,9 @@ function TarjetaTutorial({
   return (
     <Reveal
       as="article"
+      id={tutorial.id}
       index={index}
-      className="fx-card relative flex min-w-0 flex-col overflow-hidden border bg-card shadow-[4px_4px_0_0_rgba(0,0,0,0.06)] dark:shadow-[4px_4px_0_0_rgba(255,255,255,0.06)]"
+      className="fx-card relative flex min-w-0 scroll-mt-28 flex-col overflow-hidden border bg-card shadow-[4px_4px_0_0_rgba(0,0,0,0.06)] dark:shadow-[4px_4px_0_0_rgba(255,255,255,0.06)]"
     >
       <div className="border-b bg-black">
         <video
