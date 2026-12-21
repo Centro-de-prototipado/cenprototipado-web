@@ -62,9 +62,9 @@ function TarjetaTutorial({
       </div>
 
       <div className="flex flex-1 flex-col gap-2.5 px-6 py-5">
-        <h3 className="m-0 text-base font-bold text-balance text-foreground">
+        <h2 className="m-0 text-base font-bold text-balance text-foreground">
           {tutorial.titulo}
-        </h3>
+        </h2>
         <p className="m-0 text-xs leading-relaxed text-muted-foreground">
           {tutorial.descripcion}
         </p>

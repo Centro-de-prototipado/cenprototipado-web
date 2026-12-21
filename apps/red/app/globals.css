@@ -176,6 +176,8 @@
   }
   html {
     @apply font-sans;
+    /* Reserva el espacio de la barra de desplazamiento: la página no se corre al cargar listas. */
+    scrollbar-gutter: stable;
     font-size: clamp(17px, 0.2vw + 16px, 18px);
   }
 }
