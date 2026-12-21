@@ -35,7 +35,9 @@ export function MarcoDividido({
       </div>
       <div
         className={cn(
-          "relative flex min-h-screen flex-col justify-center overflow-y-auto bg-background/60 px-8 py-20",
+          // Alto fijo de pantalla con su propio scroll: si el contenido es más alto que la
+          // pantalla, se puede bajar y subir sin que la parte de arriba quede cortada.
+          "relative flex min-h-screen flex-col overflow-y-auto bg-background/60 px-8 py-20 md:h-screen",
           izquierda && "order-1"
         )}
       >
@@ -45,10 +47,13 @@ export function MarcoDividido({
         >
           <ChevronLeftIcon className="size-4" aria-hidden="true" /> Inicio
         </Link>
-        {logoMovil && (
-          <div className="mb-6 flex justify-center lg:hidden">{logoMovil}</div>
-        )}
-        {children}
+        {/* my-auto centra cuando sobra espacio y no corta el inicio cuando falta. */}
+        <div className="my-auto">
+          {logoMovil && (
+            <div className="mb-6 flex justify-center lg:hidden">{logoMovil}</div>
+          )}
+          {children}
+        </div>
       </div>
     </main>
   )
