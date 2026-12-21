@@ -13,10 +13,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.120.1",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.50.0",
-    "tailwind-merge": "^3.7.0"
+    "lucide-react": "^1.94.0",
+    "tailwind-merge": "^3.7.3"
   },
   "peerDependencies": {
     "next": ">=16",
