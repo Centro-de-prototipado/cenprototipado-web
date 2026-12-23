@@ -10,6 +10,7 @@ const RECORRIDOS: Record<string, string> = {
   victoria: "victoria",
   aguadas: "aguadas",
   palestina: "palestina",
+  "san-jose": "sanjose",
   "ie-instituto-malabar": "malabar",
   "ie-marco-fidel-suarez": "marcofidel",
 }

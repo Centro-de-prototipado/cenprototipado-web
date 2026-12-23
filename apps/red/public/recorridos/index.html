@@ -15,7 +15,7 @@ header{position:fixed;left:16px;top:16px;padding:10px 14px;background:rgba(14,17
 h1{margin:0;font-size:20px;line-height:1.1}
 p{margin:4px 0 0;font-size:14px;opacity:.85}
 #c{position:fixed;inset:0;display:grid;place-items:center;font-size:15px}
-#aulas{position:fixed;left:16px;bottom:16px;right:190px;display:flex;flex-wrap:wrap;gap:8px}
+#aulas{position:fixed;left:16px;bottom:16px;right:240px;display:flex;flex-wrap:wrap;gap:8px}
 #aulas button[aria-selected=true]{background:#2f6bff}
 @media(max-width:600px){#aulas{right:16px;bottom:72px}header{left:10px;top:10px}h1{font-size:16px}}
 nav{position:fixed;right:16px;bottom:16px;display:flex;gap:8px}
@@ -43,7 +43,7 @@ const sc=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(75,1,0.1,100);
 const g=new THREE.SphereGeometry(10,96,64);g.scale(-1,1,1);
 let lon=0,lat=0,auto=true,down=null,pinch=null;
-const AULAS=[['belalcazar','Belalcázar'],['marquetalia','Marquetalia'],['victoria','Victoria'],['aguadas','Aguadas'],['palestina','Palestina'],['malabar','Malabar'],['marcofidel','Marco Fidel']];
+const AULAS=[['belalcazar','Belalcázar'],['marquetalia','Marquetalia'],['victoria','Victoria'],['aguadas','Aguadas'],['palestina','Palestina'],['sanjose','San José'],['malabar','Malabar'],['marcofidel','Marco Fidel']];
 const VISTAS={
   belalcazar:{aula:'belalcazar',t:'Aula STEAM Belalcázar'},
   marquetalia:{aula:'marquetalia',t:'Aula STEAM Marquetalia'},
@@ -51,6 +51,7 @@ const VISTAS={
   aguadas:{aula:'aguadas',t:'Aula STEAM Aguadas · Salón 1',hot:[{u:0.7104,v:0.5417,ir:'aguadas2',txt:'Ir al salón 2'}]},
   aguadas2:{aula:'aguadas',t:'Aula STEAM Aguadas · Salón 2',lon:310,hot:[{u:0.2104,v:0.5417,ir:'aguadas',txt:'Ir al salón 1'}]},
   palestina:{aula:'palestina',t:'Aula STEAM Palestina'},
+  sanjose:{aula:'sanjose',t:'Aula STEAM San José',lon:125},
   malabar:{aula:'malabar',t:'Aula STEAM Malabar'},
   marcofidel:{aula:'marcofidel',t:'Aula STEAM Marco Fidel',lon:60}
 };
